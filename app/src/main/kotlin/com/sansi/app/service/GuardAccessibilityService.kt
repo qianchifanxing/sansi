@@ -99,8 +99,13 @@ class GuardAccessibilityService : AccessibilityService() {
                 runCatching {
                     when (state) {
                         is GuardState.Intercepting -> {
-                            val themeMode = app.guardStore.settings.value.themeMode
-                            overlayHost?.render(state, themeMode)
+                            val settings = app.guardStore.settings.value
+                            val dreamBitmap = if (settings.inspirationEnabled && settings.hasInspirationImage) {
+                                app.guardStore.getDreamBitmap()
+                            } else {
+                                null
+                            }
+                            overlayHost?.render(state, settings, dreamBitmap)
                         }
 
                         is GuardState.ExpiredEnforcing -> {

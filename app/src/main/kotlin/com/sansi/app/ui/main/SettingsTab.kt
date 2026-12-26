@@ -7,9 +7,14 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,6 +26,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,11 +39,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sansi.app.data.DreamFitMode
+import com.sansi.app.data.DreamOrientation
+import com.sansi.app.data.DreamTone
 import com.sansi.app.data.GuardSettings
+import com.sansi.app.data.LocalGuardStore
 import com.sansi.app.data.ThemeMode
 import com.sansi.app.keepalive.AccessibilityRestorer
 import com.sansi.app.keepalive.RecentsHider
@@ -43,6 +59,7 @@ import com.sansi.app.privilege.ShizukuPrivilegeBridge
 import com.sansi.app.service.GuardForegroundService
 import com.sansi.app.ui.components.ZenBox
 import com.sansi.app.ui.components.ZenDivider
+import com.sansi.app.ui.components.ZenDreamFrame
 import com.sansi.app.ui.components.ZenMutedDesc
 import com.sansi.app.ui.components.ZenOptionChip
 import com.sansi.app.ui.components.ZenOutlineButton
@@ -53,10 +70,18 @@ import com.sansi.app.ui.components.ZenSectionLabel
 import com.sansi.app.ui.components.ZenSerifTitle
 import com.sansi.app.ui.theme.LocalZenPalette
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private val QUICK_MOTTOS = listOf(
+    "此刻的克制，是为了去见想见的风景。",
+    "一念既定，万山无阻。岸上见。",
+    "别让五分钟的休息，变成一小时的放纵。",
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsTab(
+    store: LocalGuardStore,
     settings: GuardSettings,
     privilegeBridge: ShizukuPrivilegeBridge,
     privilegeState: PrivilegeState,
@@ -70,6 +95,7 @@ fun SettingsTab(
     lastDetectionSource: String?,
     lastError: String?,
     onUpdateSettings: ((GuardSettings) -> GuardSettings) -> Unit,
+    onPreviewInspiration: () -> Unit,
     onRefreshPermissions: () -> Unit,
     onOpenAccessibility: () -> Unit,
     onRequestNotification: () -> Unit,
@@ -82,17 +108,254 @@ fun SettingsTab(
     val scope = rememberCoroutineScope()
     var shizukuFeedback by remember { mutableStateOf<String?>(null) }
 
+    val dreamBitmap = remember(settings.hasInspirationImage, settings.inspirationImageVersion) {
+        if (settings.hasInspirationImage) store.getDreamBitmap() else null
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = store.importDreamImage(uri)
+                res.onFailure { err ->
+                    Toast.makeText(context, "读取图片失败：${err.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize().background(palette.bg)) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
             ZenSerifTitle(text = "设置")
             Spacer(modifier = Modifier.height(4.dp))
-            ZenMutedDesc(text = "权限与偏好")
+            ZenMutedDesc(text = "初心激励、权限与偏好")
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
         ) {
+            // 0. 初心与激励（拦截页展示梦想图片与格言）
+            item {
+                ZenSectionLabel(text = "初心与激励（拦截页展示）")
+                ZenBox(modifier = Modifier.fillMaxWidth()) {
+                    ZenSettingToggleRow(
+                        title = "拦截页展示梦想与格言",
+                        desc = "被拦截时呈现你的目标画面与激励话语，唤醒克制动力",
+                        checked = settings.inspirationEnabled,
+                        onToggle = {
+                            onUpdateSettings { s -> s.copy(inspirationEnabled = !s.inspirationEnabled) }
+                        },
+                    )
+
+                    if (settings.inspirationEnabled) {
+                        ZenDivider()
+
+                        // 梦想图片选择与横竖装裱预览
+                        Column(
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "梦想图片（自动适配横版 / 竖版）",
+                                    color = palette.fg,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (settings.hasInspirationImage) {
+                                        Text(
+                                            text = "移除",
+                                            color = palette.muted,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier
+                                                .clickable { store.clearDreamImage() }
+                                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                    ZenPillToggle(
+                                        text = if (settings.hasInspirationImage) "更换图片" else "选择图片",
+                                        active = false,
+                                        onClick = {
+                                            photoPickerLauncher.launch(
+                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+
+                            if (dreamBitmap != null) {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    ZenDreamFrame(
+                                        bitmap = dreamBitmap,
+                                        motto = "",
+                                        orientation = settings.inspirationOrientation,
+                                        fitMode = settings.inspirationFitMode,
+                                        focalY = settings.inspirationFocalY,
+                                        tone = settings.inspirationTone,
+                                        showMotto = false,
+                                    )
+                                }
+
+                                ZenMutedDesc(text = "画幅装裱（竖拍风景推荐自适应拍立得框，长截图推荐完整不裁切）")
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    DreamFitMode.entries.forEach { mode ->
+                                        ZenOptionChip(
+                                            text = mode.label,
+                                            selected = settings.inspirationFitMode == mode,
+                                            onClick = {
+                                                onUpdateSettings { it.copy(inspirationFitMode = mode) }
+                                            },
+                                        )
+                                    }
+                                }
+
+                                if (settings.inspirationFitMode == DreamFitMode.FRAME &&
+                                    settings.inspirationOrientation == DreamOrientation.PORTRAIT
+                                ) {
+                                    Column {
+                                        ZenMutedDesc(text = "竖图上下取景位置")
+                                        Slider(
+                                            value = settings.inspirationFocalY.toFloat(),
+                                            onValueChange = { v ->
+                                                onUpdateSettings { it.copy(inspirationFocalY = v.roundToInt()) }
+                                            },
+                                            valueRange = 0f..100f,
+                                            colors = SliderDefaults.colors(
+                                                thumbColor = palette.fg,
+                                                activeTrackColor = palette.fg,
+                                                inactiveTrackColor = palette.border,
+                                            ),
+                                        )
+                                    }
+                                }
+
+                                ZenMutedDesc(text = "图片色调（降低高饱和杂色，融入极简界面）")
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    DreamTone.entries.forEach { tone ->
+                                        ZenOptionChip(
+                                            text = tone.label,
+                                            selected = settings.inspirationTone == tone,
+                                            onClick = {
+                                                onUpdateSettings { it.copy(inspirationTone = tone) }
+                                            },
+                                        )
+                                    }
+                                }
+                            } else {
+                                ZenMutedDesc(text = "未选择图片时，拦截页将以纯文字衬线体排版展示下方格言")
+                            }
+                        }
+
+                        ZenDivider()
+
+                        // 激励格言编辑与一键预览
+                        Column(
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "激励格言（衬线体呈现）",
+                                    color = palette.fg,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                if (settings.inspirationMotto.isNotBlank()) {
+                                    Text(
+                                        text = "清空",
+                                        color = palette.muted,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier
+                                            .clickable { onUpdateSettings { it.copy(inspirationMotto = "") } }
+                                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                            ) {
+                                if (settings.inspirationMotto.isEmpty()) {
+                                    Text(
+                                        text = "输入你的目标、倒计时或座右铭...",
+                                        color = palette.muted,
+                                        fontSize = 13.sp,
+                                    )
+                                }
+                                BasicTextField(
+                                    value = settings.inspirationMotto,
+                                    onValueChange = { text ->
+                                        onUpdateSettings { it.copy(inspirationMotto = text) }
+                                    },
+                                    textStyle = TextStyle(
+                                        color = palette.fg,
+                                        fontSize = 13.sp,
+                                        letterSpacing = 0.8.sp,
+                                        fontFamily = FontFamily.SansSerif,
+                                    ),
+                                    cursorBrush = SolidColor(palette.fg),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                QUICK_MOTTOS.forEachIndexed { idx, preset ->
+                                    val shortLabel = when (idx) {
+                                        0 -> "去见想见的风景"
+                                        1 -> "岸上见"
+                                        else -> "别让休息变放纵"
+                                    }
+                                    ZenOptionChip(
+                                        text = shortLabel,
+                                        selected = settings.inspirationMotto == preset,
+                                        onClick = {
+                                            onUpdateSettings { it.copy(inspirationMotto = preset) }
+                                        },
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(2.dp))
+                            ZenOutlineButton(
+                                text = "立即预览拦截页效果",
+                                onClick = onPreviewInspiration,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
+
             // 1. 进阶授权专区 (Shizuku)
             item {
                 ZenSectionLabel(text = "进阶授权")
@@ -295,7 +558,6 @@ fun SettingsTab(
             item {
                 ZenSectionLabel(text = "通用设置")
                 ZenBox(modifier = Modifier.fillMaxWidth()) {
-                    // 外观主题
                     Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
                         Text(
                             text = "外观主题",
@@ -378,7 +640,6 @@ fun SettingsTab(
                     )
                 }
 
-                // 底部极简运行诊断信息
                 Spacer(modifier = Modifier.height(14.dp))
                 if (!lastDetectedPackage.isNullOrBlank() || !lastError.isNullOrBlank()) {
                     Column(modifier = Modifier.padding(horizontal = 4.dp)) {
@@ -469,4 +730,3 @@ private fun ZenSettingToggleRow(
         )
     }
 }
-

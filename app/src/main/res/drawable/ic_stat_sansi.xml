@@ -1,12 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,7a5,5 0,1 0,0 10a5,5 0,1 0,0 -10z" />
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Framed to 20dp live area inside 24dp status bar icon canvas -->
+    <group
+        android:pivotX="512"
+        android:pivotY="509"
+        android:scaleX="1.56"
+        android:scaleY="1.56">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M458,290 A54,54 0 1,0 566,290 A54,54 0 1,0 458,290 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M 512 372 C 448 372, 404 408, 382 470 C 366 514, 354 552, 348 578 C 340 614, 358 644, 396 650 C 424 654, 456 656, 483 656 A 37 37 0 0 1 512 596 L 556 596 C 564 596, 567 591, 568 582 C 570 552, 573 522, 576 496 C 577 490, 580 490, 582 496 C 594 532, 606 566, 610 586 C 613 602, 603 610, 586 610 L 512 610 A 23 23 0 0 0 512 656 C 554 656, 594 654, 628 650 C 666 644, 684 614, 676 578 C 670 552, 658 514, 642 470 C 620 408, 576 372, 512 372 Z M 442 496 C 430 532, 418 566, 414 586 C 411 602, 421 610, 438 610 L 446 610 C 455 610, 459 604, 458 594 C 455 560, 452 528, 448 496 C 447 490, 444 490, 442 496 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M 360 666 C 300 666, 250 698, 258 738 C 265 768, 304 782, 368 782 L 520 782 C 542 782, 558 766, 558 744 C 558 722, 542 708, 514 702 C 458 690, 412 666, 360 666 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M 664 666 C 724 666, 774 698, 766 738 C 759 768, 720 782, 656 782 L 556 782 C 578 770, 588 746, 580 722 C 574 704, 560 692, 538 686 C 578 676, 612 666, 664 666 Z" />
+    </group>
 </vector>

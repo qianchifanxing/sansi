@@ -4,10 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.media.ExifInterface
+import android.net.Uri
 import android.util.LruCache
+import java.io.File
+import java.io.FileOutputStream
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.CoroutineScope
@@ -45,17 +51,122 @@ class LocalGuardStore(private val context: Context) {
 
     private val iconCache = object : LruCache<String, ImageBitmap>(160) {}
 
+    @Volatile
+    private var cachedDreamBitmap: Bitmap? = null
+    private val dreamImageFile: File
+        get() = File(context.filesDir, "inspiration_dream.jpg")
+
     init {
         _rules.value = loadRules()
         _dailyUsage.value = loadUsageForToday()
         _historyBlocks.value = loadHistoryBlocks()
         _settings.value = loadSettings()
 
-        // Preload app list & guarded app icons asynchronously off the UI thread
+        // Preload app list, guarded app icons, & dream photo asynchronously off the UI thread
         ioScope.launch {
+            if (_settings.value.hasInspirationImage && dreamImageFile.exists()) {
+                cachedDreamBitmap = runCatching {
+                    BitmapFactory.decodeFile(dreamImageFile.absolutePath)
+                }.getOrNull()
+            }
             val apps = queryLaunchableAppsInternal()
             _installedApps.value = apps
             _rules.value.keys.forEach { pkg -> loadAppIconBitmap(pkg) }
+        }
+    }
+
+    fun getDreamBitmap(): Bitmap? {
+        cachedDreamBitmap?.let { return it }
+        if (!_settings.value.hasInspirationImage || !dreamImageFile.exists()) return null
+        return runCatching {
+            BitmapFactory.decodeFile(dreamImageFile.absolutePath)?.also { cachedDreamBitmap = it }
+        }.getOrNull()
+    }
+
+    suspend fun importDreamImage(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val exifRotation = context.contentResolver.openInputStream(uri)?.use { stream ->
+                val exif = ExifInterface(stream)
+                when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            }
+            val srcW = boundsOpts.outWidth
+            val srcH = boundsOpts.outHeight
+            if (srcW <= 0 || srcH <= 0) error("无法读取该图片")
+
+            var sampleSize = 1
+            val maxDim = maxOf(srcW, srcH)
+            while (maxDim / sampleSize > 2048) {
+                sampleSize *= 2
+            }
+
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val rawBitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
+            } ?: error("图片解码失败")
+
+            val oriented = if (exifRotation != 0f) {
+                val matrix = Matrix().apply { postRotate(exifRotation) }
+                Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
+            } else {
+                rawBitmap
+            }
+
+            val targetMax = 1280
+            val curMax = maxOf(oriented.width, oriented.height)
+            val finalBitmap = if (curMax > targetMax) {
+                val scale = targetMax.toFloat() / curMax.toFloat()
+                val nw = (oriented.width * scale).toInt().coerceAtLeast(1)
+                val nh = (oriented.height * scale).toInt().coerceAtLeast(1)
+                Bitmap.createScaledBitmap(oriented, nw, nh, true)
+            } else {
+                oriented
+            }
+
+            FileOutputStream(dreamImageFile).use { out ->
+                finalBitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)
+            }
+            cachedDreamBitmap = finalBitmap
+
+            val ratio = finalBitmap.width.toFloat() / finalBitmap.height.toFloat().coerceAtLeast(1f)
+            val (orient, defaultFit) = when {
+                ratio >= 1.15f -> DreamOrientation.LANDSCAPE to DreamFitMode.FRAME
+                ratio <= 0.88f -> {
+                    val fit = if (ratio < 0.62f) DreamFitMode.CONTAIN else DreamFitMode.FRAME
+                    DreamOrientation.PORTRAIT to fit
+                }
+                else -> DreamOrientation.SQUARE to DreamFitMode.FRAME
+            }
+
+            updateSettings { s ->
+                s.copy(
+                    inspirationEnabled = true,
+                    hasInspirationImage = true,
+                    inspirationImageVersion = System.currentTimeMillis(),
+                    inspirationOrientation = orient,
+                    inspirationFitMode = defaultFit,
+                )
+            }
+        }
+    }
+
+    fun clearDreamImage() {
+        cachedDreamBitmap = null
+        runCatching { if (dreamImageFile.exists()) dreamImageFile.delete() }
+        updateSettings { s ->
+            s.copy(
+                hasInspirationImage = false,
+                inspirationImageVersion = System.currentTimeMillis(),
+            )
         }
     }
 
@@ -402,6 +513,14 @@ class LocalGuardStore(private val context: Context) {
             put("shizukuForceStopOnExpire", s.shizukuForceStopOnExpire)
             put("hideFromRecents", s.hideFromRecents)
             put("antiImpulseProtect", s.antiImpulseProtect)
+            put("inspirationEnabled", s.inspirationEnabled)
+            put("inspirationMotto", s.inspirationMotto)
+            put("hasInspirationImage", s.hasInspirationImage)
+            put("inspirationImageVersion", s.inspirationImageVersion)
+            put("inspirationOrientation", s.inspirationOrientation.name)
+            put("inspirationFitMode", s.inspirationFitMode.name)
+            put("inspirationFocalY", s.inspirationFocalY)
+            put("inspirationTone", s.inspirationTone.name)
         }
         prefs.edit().putString(KEY_SETTINGS, obj.toString()).apply()
     }
@@ -413,6 +532,17 @@ class LocalGuardStore(private val context: Context) {
             val theme = runCatching {
                 ThemeMode.valueOf(obj.optString("themeMode", ThemeMode.SYSTEM.name))
             }.getOrDefault(ThemeMode.SYSTEM)
+            val orient = runCatching {
+                DreamOrientation.valueOf(obj.optString("inspirationOrientation", DreamOrientation.LANDSCAPE.name))
+            }.getOrDefault(DreamOrientation.LANDSCAPE)
+            val fit = runCatching {
+                DreamFitMode.valueOf(obj.optString("inspirationFitMode", DreamFitMode.FRAME.name))
+            }.getOrDefault(DreamFitMode.FRAME)
+            val tone = runCatching {
+                DreamTone.valueOf(obj.optString("inspirationTone", DreamTone.MUTED.name))
+            }.getOrDefault(DreamTone.MUTED)
+
+            val fileExists = File(context.filesDir, "inspiration_dream.jpg").exists()
             GuardSettings(
                 onboardingCompleted = obj.optBoolean("onboardingCompleted", false),
                 themeMode = theme,
@@ -423,6 +553,14 @@ class LocalGuardStore(private val context: Context) {
                 shizukuForceStopOnExpire = obj.optBoolean("shizukuForceStopOnExpire", false),
                 hideFromRecents = obj.optBoolean("hideFromRecents", false),
                 antiImpulseProtect = obj.optBoolean("antiImpulseProtect", false),
+                inspirationEnabled = obj.optBoolean("inspirationEnabled", false),
+                inspirationMotto = obj.optString("inspirationMotto", ""),
+                hasInspirationImage = obj.optBoolean("hasInspirationImage", false) && fileExists,
+                inspirationImageVersion = obj.optLong("inspirationImageVersion", 0L),
+                inspirationOrientation = orient,
+                inspirationFitMode = fit,
+                inspirationFocalY = obj.optInt("inspirationFocalY", 35).coerceIn(0, 100),
+                inspirationTone = tone,
             )
         }.getOrDefault(GuardSettings())
     }

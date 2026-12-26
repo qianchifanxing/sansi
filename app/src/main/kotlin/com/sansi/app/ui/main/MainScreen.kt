@@ -215,8 +215,13 @@ fun SansiMainScreen(modifier: Modifier = Modifier) {
 
     // 1. 独立浮层：拦截弹窗预览 / 防误删保护挑战
     if (previewOverlay != null) {
+        val previewDreamBitmap = remember(settings.hasInspirationImage, settings.inspirationImageVersion) {
+            if (settings.hasInspirationImage) store.getDreamBitmap() else null
+        }
         InterventionOverlayScreen(
             state = previewOverlay!!,
+            settings = settings,
+            dreamBitmap = previewDreamBitmap,
             onGiveUp = {
                 pendingProtectedAction = null
                 previewOverlay = null
@@ -383,6 +388,7 @@ fun SansiMainScreen(modifier: Modifier = Modifier) {
                 )
 
                 else -> SettingsTab(
+                    store = store,
                     settings = settings,
                     privilegeBridge = privilegeBridge,
                     privilegeState = privilegeState,
@@ -396,6 +402,21 @@ fun SansiMainScreen(modifier: Modifier = Modifier) {
                     lastDetectionSource = lastDetectionSource,
                     lastError = lastError ?: lastCrash,
                     onUpdateSettings = { store.updateSettings(it) },
+                    onPreviewInspiration = {
+                        val sample = rules.values.firstOrNull()
+                        previewOverlay = GuardState.Intercepting(
+                            packageName = sample?.packageName ?: "com.example.demo",
+                            appName = sample?.appName ?: "示例应用",
+                            usedTodaySec = 12 * 60,
+                            dailyLimitSec = sample?.dailyLimitSec ?: (30 * 60),
+                            remainingDailySec = 18 * 60,
+                            nextSessionSec = sample?.sessionLimitSec ?: (5 * 60),
+                            interceptCountToday = 4,
+                            challengeType = ChallengeType.BREATH_10S,
+                            breathDurationSec = sample?.breathDurationSec ?: 10,
+                            challengePrompt = sample?.challengePrompt ?: "我确定要打开这个应用",
+                        )
+                    },
                     onRefreshPermissions = ::refreshAllDiagnostics,
                     onOpenAccessibility = {
                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

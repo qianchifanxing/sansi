@@ -1,5 +1,6 @@
 package com.sansi.app.ui.intervention
 
+import android.graphics.Bitmap
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -22,9 +23,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,8 +50,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sansi.app.data.ChallengeType
+import com.sansi.app.data.GuardSettings
 import com.sansi.app.domain.GuardState
 import com.sansi.app.ui.components.ZenBox
+import com.sansi.app.ui.components.ZenDreamFrame
 import com.sansi.app.ui.components.ZenMutedDesc
 import com.sansi.app.ui.components.ZenPrimaryButton
 import com.sansi.app.ui.theme.LocalZenPalette
@@ -62,9 +67,20 @@ fun InterventionOverlayScreen(
     onGiveUp: () -> Unit,
     onContinueOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    settings: GuardSettings = GuardSettings(),
+    dreamBitmap: Bitmap? = null,
 ) {
     val palette = LocalZenPalette.current
     val exhausted = state.remainingDailySec <= 0 || state.nextSessionSec <= 0
+
+    val effectiveBitmap = if (settings.inspirationEnabled && settings.hasInspirationImage) {
+        dreamBitmap
+    } else {
+        null
+    }
+    val trimmedMotto = if (settings.inspirationEnabled) settings.inspirationMotto.trim() else ""
+    val hasImage = effectiveBitmap != null
+    val hasMottoOnly = !hasImage && trimmedMotto.isNotEmpty()
 
     var breathLeft by remember(state) { mutableIntStateOf(state.breathDurationSec.coerceAtLeast(5)) }
     var typedInput by remember(state) { mutableStateOf("") }
@@ -107,7 +123,8 @@ fun InterventionOverlayScreen(
         modifier = modifier
             .fillMaxSize()
             .background(palette.bg)
-            .padding(horizontal = 28.dp, vertical = 36.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp, vertical = if (hasImage) 24.dp else 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -118,20 +135,43 @@ fun InterventionOverlayScreen(
             letterSpacing = 2.4.sp,
             fontFamily = FontFamily.SansSerif,
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = titleText,
-            color = palette.fg,
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+
+        if (!hasImage) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = titleText,
+                color = palette.fg,
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        } else {
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        val subtitleText = if (hasImage && exhausted) {
+            "${state.appName} · 今日额度已满（${formatDuration(state.usedTodaySec)} / ${formatDuration(state.dailyLimitSec)}）"
+        } else {
+            "${state.appName} · 已用 ${formatDuration(state.usedTodaySec)} / ${formatDuration(state.dailyLimitSec)}"
+        }
         ZenMutedDesc(
-            text = "${state.appName} · 已用 ${formatDuration(state.usedTodaySec)} / ${formatDuration(state.dailyLimitSec)}",
+            text = subtitleText,
             textAlign = TextAlign.Center,
         )
 
-        Spacer(modifier = Modifier.height(30.dp))
+        if (hasImage || hasMottoOnly) {
+            Spacer(modifier = Modifier.height(if (hasImage) 16.dp else 20.dp))
+            ZenDreamFrame(
+                bitmap = effectiveBitmap,
+                motto = trimmedMotto,
+                orientation = settings.inspirationOrientation,
+                fitMode = settings.inspirationFitMode,
+                focalY = settings.inspirationFocalY,
+                tone = settings.inspirationTone,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(if (hasImage) 18.dp else if (hasMottoOnly) 22.dp else 30.dp))
 
         if (exhausted || state.challengeType == ChallengeType.CONFIRM_ONLY) {
             ZenBox(modifier = Modifier.fillMaxWidth()) {
@@ -203,8 +243,19 @@ fun InterventionOverlayScreen(
                 else -> "呼气"
             }
 
+            val circleBoxSize = when {
+                hasImage -> 82.dp
+                hasMottoOnly -> 156.dp
+                else -> 200.dp
+            }
+            val countFontSize = when {
+                hasImage -> 20.sp
+                hasMottoOnly -> 28.sp
+                else -> 34.sp
+            }
+
             Box(
-                modifier = Modifier.size(200.dp),
+                modifier = Modifier.size(circleBoxSize),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -221,17 +272,17 @@ fun InterventionOverlayScreen(
                 Text(
                     text = "$breathLeft",
                     color = palette.primaryFg,
-                    fontSize = 34.sp,
+                    fontSize = countFontSize,
                     fontWeight = FontWeight.Normal,
                     letterSpacing = 1.sp,
                     fontFamily = FontFamily.SansSerif,
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(if (hasImage) 10.dp else 16.dp))
             Text(
                 text = phase,
                 color = palette.muted,
-                fontSize = 14.sp,
+                fontSize = if (hasImage) 12.sp else 14.sp,
                 letterSpacing = 2.2.sp,
             )
         } else {
@@ -291,7 +342,7 @@ fun InterventionOverlayScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(34.dp))
+        Spacer(modifier = Modifier.height(if (hasImage) 20.dp else if (hasMottoOnly) 26.dp else 34.dp))
 
         // 视觉刹车原则：实心主按钮返回桌面 + 极小低对比度纯文字继续链接
         ZenPrimaryButton(
@@ -299,7 +350,7 @@ fun InterventionOverlayScreen(
             onClick = onGiveUp,
         )
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(if (hasImage) 12.dp else 18.dp))
 
         Text(
             text = continueLabel,

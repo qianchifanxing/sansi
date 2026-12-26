@@ -708,46 +708,172 @@
       background-color: var(--ss-bg);
     }
 
-    .breath-ring-wrap {
-      position: relative;
-      width: 188px;
-      height: 188px;
-      margin: 28px 0 22px;
+    /* 纯反色实心呼吸圆（无外圈进度环、无小圆点；开启激励图片时自动缩小为精致紧凑态防拥挤） */
+    .solid-breath-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 26px 0 18px;
+    }
+
+    .solid-breath-wrap.compact {
+      margin: 18px 0 10px;
+    }
+
+    .solid-breath-circle {
+      width: 154px;
+      height: 154px;
+      border-radius: 999px;
+      background-color: var(--ss-primary-bg);
+      color: var(--ss-primary-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+      transition: transform 0.95s ease-in-out, width 0.2s ease, height 0.2s ease;
+    }
+
+    .solid-breath-wrap.compact .solid-breath-circle {
+      width: 74px;
+      height: 74px;
+      font-size: 20px;
+    }
+
+    .solid-breath-circle.inhale {
+      transform: scale(1.08);
+    }
+
+    .solid-breath-circle.exhale {
+      transform: scale(0.84);
+    }
+
+    .breath-phase {
+      font-size: 13px;
+      color: var(--ss-muted);
+      letter-spacing: 0.16em;
+      margin-top: 16px;
+    }
+
+    .solid-breath-wrap.compact .breath-phase {
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    /* 留白装裱画框式（自动适配横版 16:9 / 方图 1:1 / 竖版 3:4 拍立得书签框 + 支持完整不裁切） */
+    .dream-frame {
+      width: 100%;
+      background-color: var(--ss-bg);
+      border: 1px solid var(--ss-border);
+      border-radius: 18px;
+      padding: 10px;
+      margin: 14px auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: max-width 0.2s ease;
+    }
+
+    /* 竖版图：画框自动收缩居中为拍立得/书签比例，两侧留出极简呼吸感，且限制总高度不挤压下方呼吸圆 */
+    .dream-frame.orient-portrait {
+      max-width: 212px;
+    }
+
+    .dream-frame.orient-square {
+      max-width: 226px;
+    }
+
+    .dream-photo-slot {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      border: 1px solid var(--ss-border);
+      overflow: hidden;
+      background-color: var(--ss-bg);
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .breath-ring-svg {
-      position: absolute;
-      inset: 0;
-      width: 188px;
-      height: 188px;
-      transform: rotate(-90deg);
-      transition: transform 0.9s ease-in-out;
+    .dream-frame.orient-portrait .dream-photo-slot {
+      width: 162px;
+      aspect-ratio: 3 / 4;
     }
 
-    .breath-ring-svg.inhale {
-      transform: rotate(-90deg) scale(1.08);
+    .dream-frame.orient-square .dream-photo-slot {
+      width: 196px;
+      aspect-ratio: 1 / 1;
     }
 
-    .breath-ring-svg.exhale {
-      transform: rotate(-90deg) scale(0.92);
+    /* 完整不裁切模式（适合竖长文字截图、倒计时壁纸、录取通知书） */
+    .dream-frame.fit-contain {
+      width: auto;
+      max-width: 100%;
+      display: inline-flex;
     }
 
-    .breath-count {
-      font-size: 40px;
-      font-weight: 300;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.03em;
+    .dream-frame.fit-contain .dream-photo-slot {
+      width: auto;
+      aspect-ratio: auto;
+      max-height: 226px;
+    }
+
+    .dream-photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: filter 0.2s ease;
+    }
+
+    .dream-frame.fit-contain .dream-photo-img {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 224px;
+      object-fit: contain;
+    }
+
+    .dream-photo-img.tone-muted {
+      filter: saturate(0.68) contrast(0.98);
+    }
+
+    .dream-photo-img.tone-mono {
+      filter: grayscale(1) contrast(1.05);
+    }
+
+    .dream-photo-img.tone-vivid {
+      filter: none;
+    }
+
+    .dream-motto {
+      font-family: var(--ss-font-serif);
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      line-height: 1.6;
       color: var(--ss-fg);
+      padding: 12px 8px 4px;
+      text-align: center;
     }
 
-    .breath-phase {
-      font-size: 15px;
-      font-weight: 500;
+    /* 仅格言（无图片）时的衬线体引言排版 */
+    .motto-only-quote {
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px 12px;
+      border-top: 1px solid var(--ss-border);
+      border-bottom: 1px solid var(--ss-border);
+      font-family: var(--ss-font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      line-height: 1.65;
       color: var(--ss-fg);
-      margin-bottom: 4px;
+      text-align: center;
     }
 
     /* 视觉刹车原则：极小、低对比度纯文字继续链接 */
@@ -779,6 +905,7 @@
       <div class="proto-toolbar-group">
         <button class="proto-chip" id="tb-onboarding" onclick="switchRootScreen('onboarding')">引导页</button>
         <button class="proto-chip active" id="tb-main" onclick="switchRootScreen('main')">主页面</button>
+        <button class="proto-chip" onclick="jumpToInspirationSettings()">设格言/图</button>
         <button class="proto-chip" onclick="openOverlayDemo('breath')">呼吸拦截</button>
         <button class="proto-chip" onclick="openOverlayDemo('typing')">文案拦截</button>
       </div>
@@ -913,6 +1040,85 @@
           </div>
 
           <div class="scroll-body">
+            <!-- 初心与激励（拦截页全局展示） -->
+            <div class="section-label">初心与激励（拦截页展示）</div>
+            <div class="zen-box">
+              <div class="zen-row">
+                <div>
+                  <div style="font-size: 15px; font-weight: 600;">拦截页展示梦想与格言</div>
+                  <div class="muted-desc">被拦截时呈现你的目标画面与激励话语，唤醒克制动力</div>
+                </div>
+                <button class="pill-toggle on" id="toggle-inspiration" onclick="toggleInspirationEnabled()">已开启</button>
+              </div>
+
+              <div id="inspiration-config-panel">
+                <div class="zen-row" style="flex-direction: column; align-items: stretch; gap: 10px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 14px; font-weight: 500;">梦想图片（自动识别横版 / 竖版装裱）</span>
+                    <label class="pill-toggle" style="cursor: pointer;">
+                      上传本地图
+                      <input type="file" accept="image/*" style="display: none;" onchange="handleDreamImageUpload(event)" />
+                    </label>
+                  </div>
+
+                  <div class="chip-group" style="margin-top: 0;">
+                    <button class="option-chip selected" id="img-preset-mountain" onclick="selectDreamPreset('mountain')">横版：远山晨雾</button>
+                    <button class="option-chip" id="img-preset-tower" onclick="selectDreamPreset('tower')">竖版：校园钟楼</button>
+                    <button class="option-chip" id="img-preset-notice" onclick="selectDreamPreset('notice')">竖长截图：目标倒计时</button>
+                    <button class="option-chip" id="img-preset-none" onclick="selectDreamPreset('none')">无图片</button>
+                  </div>
+
+                  <div style="display: flex; justify-content: center;">
+                    <div id="settings-dream-preview-wrap" class="dream-frame" style="margin-top: 4px; padding: 8px;">
+                      <div class="dream-photo-slot">
+                        <img id="settings-dream-preview-img" class="dream-photo-img tone-muted" alt="梦想图片预览" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="settings-fit-row" style="margin-top: 2px;">
+                    <div style="font-size: 12px; color: var(--ss-muted); margin-bottom: 6px;">画幅装裱方式（竖版风景推荐拍立得框，文字截图推荐完整不裁切）</div>
+                    <div class="chip-group" style="margin-top: 0;">
+                      <button class="option-chip selected" id="fit-opt-frame" onclick="setDreamFit('frame')">自适应画框（16:9 / 3:4 拍立得）</button>
+                      <button class="option-chip" id="fit-opt-contain" onclick="setDreamFit('contain')">完整显示（不裁切一字）</button>
+                    </div>
+                    <div id="focal-slider-row" style="margin-top: 8px; display: none; align-items: center; gap: 10px;">
+                      <span style="font-size: 12px; color: var(--ss-muted); flex-shrink: 0;">竖图上下取景</span>
+                      <input type="range" min="0" max="100" value="35" id="focal-y-slider"
+                             style="flex: 1; accent-color: var(--ss-fg);"
+                             oninput="updateFocalY(this.value)" />
+                    </div>
+                  </div>
+
+                  <div id="settings-tone-row" style="margin-top: 2px;">
+                    <div style="font-size: 12px; color: var(--ss-muted); margin-bottom: 6px;">图片色调（降低高饱和杂色，融入极简界面）</div>
+                    <div class="chip-group" style="margin-top: 0;">
+                      <button class="option-chip selected" id="tone-opt-muted" onclick="setDreamTone('muted')">微褪色（推荐）</button>
+                      <button class="option-chip" id="tone-opt-mono" onclick="setDreamTone('mono')">黑白胶片</button>
+                      <button class="option-chip" id="tone-opt-vivid" onclick="setDreamTone('vivid')">原彩</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="zen-row" style="flex-direction: column; align-items: stretch; gap: 8px;">
+                  <div style="font-size: 14px; font-weight: 500;">激励格言（衬线体呈现）</div>
+                  <input type="text" class="zen-input" id="settings-motto-input"
+                         value="此刻的克制，是为了去见想见的风景。"
+                         placeholder="输入你的目标、倒计时或座右铭..."
+                         oninput="updateDreamMotto(this.value)" />
+                  <div class="chip-group" style="margin-top: 2px;">
+                    <button class="option-chip" onclick="applyQuickMotto('此刻的克制，是为了去见想见的风景。')">去见想见的风景</button>
+                    <button class="option-chip" onclick="applyQuickMotto('一念既定，万山无阻。岸上见。')">岸上见</button>
+                    <button class="option-chip" onclick="applyQuickMotto('别让五分钟的休息，变成一小时的放纵。')">别让休息变放纵</button>
+                    <button class="option-chip" onclick="applyQuickMotto('')">清空文字</button>
+                  </div>
+                  <button class="btn-outline" style="margin-top: 6px; width: 100%;" onclick="openOverlayDemo('breath')">
+                    立即预览拦截页效果
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <!-- 进阶授权专区 -->
             <div class="section-label">进阶授权</div>
             <div class="zen-box">
@@ -1120,33 +1326,37 @@
            独立浮层：全屏拦截弹窗 (Overlay)
            ===================================================== -->
       <div class="modal-layer" id="modal-overlay">
-        <div class="overlay-body">
+        <div class="overlay-body" style="padding: 22px 26px 30px;">
           <div style="font-size: 12px; color: var(--ss-muted); letter-spacing: 0.16em;">三思</div>
-          <h2 style="font-family: var(--ss-font-serif); font-size: 26px; font-weight: 700; letter-spacing: 0.04em; margin-top: 12px;" id="ov-title">先停一停</h2>
-          <p style="font-size: 13px; color: var(--ss-muted); margin-top: 8px;" id="ov-meta">
+          <h2 style="font-family: var(--ss-font-serif); font-size: 25px; font-weight: 700; letter-spacing: 0.04em; margin-top: 10px;" id="ov-title">深呼吸</h2>
+          <p style="font-size: 12.5px; color: var(--ss-muted); margin-top: 6px;" id="ov-meta">
             小黑盒 · 18 / 30 分钟
           </p>
 
-          <!-- 模式 1：深呼吸圆环 -->
-          <div id="ov-breath-box" style="display: flex; flex-direction: column; align-items: center;">
-            <div class="breath-ring-wrap">
-              <svg class="breath-ring-svg" id="ov-ring-svg" viewBox="0 0 180 180">
-                <circle cx="90" cy="90" r="78" stroke="var(--ss-border)" stroke-width="1.5" fill="none" />
-                <circle id="ov-ring-progress" cx="90" cy="90" r="78" stroke="var(--ss-fg)" stroke-width="2"
-                        stroke-linecap="round" fill="none"
-                        stroke-dasharray="490" stroke-dashoffset="490"
-                        style="transition: stroke-dashoffset 0.95s linear;" />
-              </svg>
-              <div class="breath-count" id="ov-breath-sec">10</div>
+          <!-- 初心激励区 A：1px 留白装裱画框（有图片时显示） -->
+          <div class="dream-frame" id="ov-dream-frame" style="display: none;">
+            <div class="dream-photo-slot">
+              <img id="ov-dream-img" class="dream-photo-img tone-muted" alt="梦想目标图" />
+            </div>
+            <div class="dream-motto" id="ov-dream-motto">此刻的克制，是为了去见想见的风景。</div>
+          </div>
+
+          <!-- 初心激励区 B：纯文字衬线体引言（无图片、仅有格言时显示） -->
+          <div class="motto-only-quote" id="ov-motto-only" style="display: none;"></div>
+
+          <!-- 模式 1：纯反色实心呼吸圆（有图片时自动变为紧凑圆点，避免上下拥挤） -->
+          <div class="solid-breath-wrap" id="ov-breath-box">
+            <div class="solid-breath-circle" id="ov-solid-circle">
+              <span id="ov-breath-sec">10</span>
             </div>
             <div class="breath-phase" id="ov-breath-phase">吸气</div>
           </div>
 
           <!-- 模式 2：输入指定文案 -->
-          <div id="ov-typing-box" style="display: none; width: 100%; margin: 30px 0 22px; text-align: left;">
-            <div class="zen-box" style="padding: 15px 18px; margin-bottom: 12px;">
+          <div id="ov-typing-box" style="display: none; width: 100%; margin: 18px 0 10px; text-align: left;">
+            <div class="zen-box" style="padding: 13px 16px; margin-bottom: 10px;">
               <div style="font-size: 11px; color: var(--ss-muted);">输入以下文字</div>
-              <div style="font-size: 15px; font-weight: 600; margin-top: 5px;" id="ov-target-phrase">我确定要打开这个应用</div>
+              <div style="font-size: 14.5px; font-weight: 600; margin-top: 4px;" id="ov-target-phrase">我确定要打开这个应用</div>
             </div>
             <input type="text" class="zen-input" id="ov-typing-input" placeholder="手动输入..."
                    onpaste="handleOverlayPaste(event)" oninput="checkOverlayTyping()" />
@@ -1156,7 +1366,7 @@
           </div>
 
           <!-- 模式 3：仅弹窗确认 -->
-          <div id="ov-confirm-box" style="display: none; width: 100%; margin: 28px 0 22px;">
+          <div id="ov-confirm-box" style="display: none; width: 100%; margin: 18px 0 10px;">
             <div class="zen-box">
               <div class="rule-grid" style="border-top: none;">
                 <div class="rule-cell">
@@ -1172,10 +1382,10 @@
           </div>
 
           <!-- 视觉刹车：高对比度实心主按钮 vs 极小低对比度纯文字链接 -->
-          <div style="width: 100%; margin-top: 26px; display: flex; flex-direction: column; align-items: center;">
+          <div style="width: 100%; margin-top: 18px; display: flex; flex-direction: column; align-items: center;">
             <button class="btn-primary" onclick="giveUpAndReturnHome()">放下手机 · 返回桌面</button>
             <button class="continue-text-link" id="ov-continue-link" onclick="proceedToGuardedApp()" disabled>
-              完成呼吸后可继续打开 (10s)
+              继续打开 (10s)
             </button>
           </div>
         </div>
@@ -1193,6 +1403,16 @@
       showIllustration: true,
       hideRecents: false,
       antiUninstall: true,
+      inspiration: {
+        enabled: true,
+        preset: 'tower', // 默认直接展示竖版拍立得效果方便你第一时间检视！ 'mountain' | 'tower' | 'notice' | 'custom' | 'none'
+        imageDataUrl: '',
+        orientation: 'portrait', // 'landscape' | 'portrait' | 'square'
+        fitMode: 'frame', // 'frame' | 'contain'
+        focalY: 35,
+        tone: 'muted', // 'muted' | 'mono' | 'vivid'
+        motto: '一念既定，万山无阻。岸上见。'
+      },
       permissions: [
         {
           key: 'accessibility',
@@ -1531,6 +1751,257 @@
       };
       bindToggle('toggle-recents', state.hideRecents);
       bindToggle('toggle-antiuninstall', state.antiUninstall);
+      bindToggle('toggle-inspiration', state.inspiration.enabled);
+
+      const panel = document.getElementById('inspiration-config-panel');
+      if (panel) panel.style.display = state.inspiration.enabled ? 'block' : 'none';
+
+      ['mountain', 'tower', 'notice', 'none'].forEach(key => {
+        const btn = document.getElementById('img-preset-' + key);
+        if (btn) btn.classList.toggle('selected', state.inspiration.preset === key);
+      });
+
+      ['frame', 'contain'].forEach(f => {
+        const btn = document.getElementById('fit-opt-' + f);
+        if (btn) btn.classList.toggle('selected', state.inspiration.fitMode === f);
+      });
+
+      ['muted', 'mono', 'vivid'].forEach(t => {
+        const btn = document.getElementById('tone-opt-' + t);
+        if (btn) btn.classList.toggle('selected', state.inspiration.tone === t);
+      });
+
+      const hasImg = Boolean(state.inspiration.imageDataUrl) && state.inspiration.preset !== 'none';
+      const prevWrap = document.getElementById('settings-dream-preview-wrap');
+      const fitRow = document.getElementById('settings-fit-row');
+      const focalRow = document.getElementById('focal-slider-row');
+      const toneRow = document.getElementById('settings-tone-row');
+      const prevImg = document.getElementById('settings-dream-preview-img');
+      if (prevWrap) {
+        prevWrap.style.display = hasImg ? 'inline-flex' : 'none';
+        applyDreamFrameClasses(prevWrap);
+      }
+      if (fitRow) fitRow.style.display = hasImg ? 'block' : 'none';
+      if (focalRow) {
+        focalRow.style.display = (hasImg && state.inspiration.fitMode === 'frame' && state.inspiration.orientation === 'portrait')
+          ? 'flex' : 'none';
+      }
+      if (toneRow) toneRow.style.display = hasImg ? 'block' : 'none';
+      if (prevImg && hasImg) {
+        prevImg.src = state.inspiration.imageDataUrl;
+        prevImg.className = 'dream-photo-img tone-' + state.inspiration.tone;
+        prevImg.style.objectPosition = `50% ${state.inspiration.focalY}%`;
+      }
+    }
+
+    function applyDreamFrameClasses(frameEl) {
+      frameEl.classList.remove('orient-landscape', 'orient-portrait', 'orient-square', 'fit-contain');
+      if (state.inspiration.fitMode === 'contain') {
+        frameEl.classList.add('fit-contain');
+      } else {
+        frameEl.classList.add('orient-' + state.inspiration.orientation);
+      }
+    }
+
+    function detectAndApplyImageRatio(dataUrl, autoContainForTall) {
+      const probe = new Image();
+      probe.onload = function() {
+        const r = probe.naturalWidth / Math.max(1, probe.naturalHeight);
+        if (r >= 1.15) {
+          state.inspiration.orientation = 'landscape';
+          state.inspiration.fitMode = 'frame';
+        } else if (r <= 0.88) {
+          state.inspiration.orientation = 'portrait';
+          // 极细长的 9:16 手机截图自动默认“完整不裁切”，普通 3:4 / 2:3 竖拍照片默认“拍立得画框”
+          if (autoContainForTall && r < 0.62) {
+            state.inspiration.fitMode = 'contain';
+          } else if (autoContainForTall) {
+            state.inspiration.fitMode = 'frame';
+          }
+        } else {
+          state.inspiration.orientation = 'square';
+          state.inspiration.fitMode = 'frame';
+        }
+        renderSettings();
+      };
+      probe.src = dataUrl;
+    }
+
+    /* 生成横版、3:4 竖版照片与 9:16 竖长目标截图三种离线示例图 */
+    function buildPresetPhotoDataUrl(kind) {
+      const c = document.createElement('canvas');
+      if (kind === 'tower') {
+        // 3:4 竖版：梦校钟楼与林荫晨光
+        c.width = 480;
+        c.height = 640;
+        const ctx = c.getContext('2d');
+        const sky = ctx.createLinearGradient(0, 0, 0, 640);
+        sky.addColorStop(0, '#BFCFE0');
+        sky.addColorStop(0.55, '#E5E1DA');
+        sky.addColorStop(1, '#EFECE6');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 480, 640);
+
+        ctx.fillStyle = 'rgba(245, 202, 148, 0.7)';
+        ctx.beginPath(); ctx.arc(340, 150, 42, 0, Math.PI * 2); ctx.fill();
+
+        // 远景树影与古典校园钟楼剪影
+        ctx.fillStyle = '#7E8F9F';
+        ctx.fillRect(0, 470, 480, 170);
+
+        ctx.fillStyle = '#384656';
+        // 钟楼塔身与尖顶
+        ctx.fillRect(186, 220, 108, 290);
+        ctx.beginPath();
+        ctx.moveTo(174, 220);
+        ctx.lineTo(240, 118);
+        ctx.lineTo(306, 220);
+        ctx.closePath();
+        ctx.fill();
+        // 表盘
+        ctx.fillStyle = '#F4EFE6';
+        ctx.beginPath(); ctx.arc(240, 276, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#384656';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(240, 276); ctx.lineTo(240, 261); ctx.moveTo(240, 276); ctx.lineTo(252, 276); ctx.stroke();
+
+        // 两侧古典连廊与前景地面
+        ctx.fillStyle = '#25303C';
+        ctx.fillRect(40, 415, 400, 110);
+        ctx.fillRect(0, 510, 480, 130);
+        return c.toDataURL('image/png');
+      }
+
+      if (kind === 'notice') {
+        // 9:16 竖长手机锁屏/目标倒计时文字卡片截图
+        c.width = 405;
+        c.height = 720;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#F7F5F0';
+        ctx.fillRect(0, 0, 405, 720);
+        ctx.strokeStyle = '#D6D1C7';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(26, 26, 353, 668);
+
+        ctx.fillStyle = '#6E6A63';
+        ctx.font = '20px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('TARGET · 梦想通知书', 202, 145);
+
+        ctx.fillStyle = '#1A1A1A';
+        ctx.font = 'bold 88px sans-serif';
+        ctx.fillText('68', 202, 330);
+
+        ctx.fillStyle = '#55524C';
+        ctx.font = '22px sans-serif';
+        ctx.fillText('距离上岸剩余天数', 202, 385);
+
+        ctx.strokeStyle = '#CFCAC0';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(85, 465); ctx.lineTo(320, 465); ctx.stroke();
+
+        ctx.fillStyle = '#2C2A27';
+        ctx.font = '21px serif';
+        ctx.fillText('“日拱一卒，功不唐捐”', 202, 535);
+        ctx.fillStyle = '#8A857C';
+        ctx.font = '16px sans-serif';
+        ctx.fillText('2027 研究生入学考试', 202, 585);
+        return c.toDataURL('image/png');
+      }
+
+      // 16:9 横版：远山晨雾
+      c.width = 800;
+      c.height = 450;
+      const ctx = c.getContext('2d');
+      const sky = ctx.createLinearGradient(0, 0, 0, 450);
+      sky.addColorStop(0, '#CEDAE6');
+      sky.addColorStop(0.5, '#E7E4DF');
+      sky.addColorStop(1, '#F3EFEA');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 800, 450);
+
+      ctx.fillStyle = 'rgba(244, 198, 150, 0.65)';
+      ctx.beginPath(); ctx.arc(540, 135, 38, 0, Math.PI * 2); ctx.fill();
+
+      const layers = [
+        { color: '#9BAAB9', base: 230, amp: 48, phase: 0.5 },
+        { color: '#6E8094', base: 288, amp: 42, phase: 1.9 },
+        { color: '#445466', base: 345, amp: 34, phase: 3.4 },
+        { color: '#24303D', base: 395, amp: 22, phase: 4.7 }
+      ];
+      layers.forEach(l => {
+        ctx.fillStyle = l.color;
+        ctx.beginPath();
+        ctx.moveTo(0, 450);
+        for (let x = 0; x <= 800; x += 16) {
+          const y = l.base - Math.sin(x * 0.008 + l.phase) * l.amp - Math.cos(x * 0.017 + l.phase) * (l.amp * 0.38);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(800, 450);
+        ctx.closePath();
+        ctx.fill();
+      });
+      return c.toDataURL('image/png');
+    }
+
+    function jumpToInspirationSettings() {
+      switchRootScreen('main');
+      switchMainTab('settings');
+    }
+
+    function toggleInspirationEnabled() {
+      state.inspiration.enabled = !state.inspiration.enabled;
+      renderSettings();
+    }
+
+    function selectDreamPreset(preset) {
+      state.inspiration.preset = preset;
+      if (preset === 'none') {
+        state.inspiration.imageDataUrl = '';
+        renderSettings();
+      } else {
+        const url = buildPresetPhotoDataUrl(preset);
+        state.inspiration.imageDataUrl = url;
+        detectAndApplyImageRatio(url, true);
+      }
+    }
+
+    function handleDreamImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const url = String(ev.target.result || '');
+        state.inspiration.preset = 'custom';
+        state.inspiration.imageDataUrl = url;
+        detectAndApplyImageRatio(url, true);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setDreamFit(mode) {
+      state.inspiration.fitMode = mode;
+      renderSettings();
+    }
+
+    function updateFocalY(val) {
+      state.inspiration.focalY = Number(val);
+      renderSettings();
+    }
+
+    function setDreamTone(tone) {
+      state.inspiration.tone = tone;
+      renderSettings();
+    }
+
+    function updateDreamMotto(val) {
+      state.inspiration.motto = val;
+    }
+
+    function applyQuickMotto(text) {
+      state.inspiration.motto = text;
+      const input = document.getElementById('settings-motto-input');
+      if (input) input.value = text;
     }
 
     function toggleShizukuAuth() {
@@ -1709,16 +2180,54 @@
       const typingBox = document.getElementById('ov-typing-box');
       const confirmBox = document.getElementById('ov-confirm-box');
       const contLink = document.getElementById('ov-continue-link');
+      const titleEl = document.getElementById('ov-title');
+
+      // 初心激励渲染（留白装裱画框 vs 纯格言 vs 关闭）
+      const dreamFrame = document.getElementById('ov-dream-frame');
+      const dreamImg = document.getElementById('ov-dream-img');
+      const dreamMottoEl = document.getElementById('ov-dream-motto');
+      const mottoOnlyEl = document.getElementById('ov-motto-only');
+
+      const insp = state.inspiration;
+      const hasImage = insp.enabled && insp.preset !== 'none' && Boolean(insp.imageDataUrl);
+      const mottoText = insp.enabled ? (insp.motto || '').trim() : '';
+
+      if (hasImage) {
+        dreamFrame.style.display = 'inline-flex';
+        applyDreamFrameClasses(dreamFrame);
+        dreamImg.src = insp.imageDataUrl;
+        dreamImg.className = 'dream-photo-img tone-' + insp.tone;
+        dreamImg.style.objectPosition = `50% ${insp.focalY}%`;
+        if (mottoText) {
+          dreamMottoEl.style.display = 'block';
+          dreamMottoEl.textContent = mottoText;
+        } else {
+          dreamMottoEl.style.display = 'none';
+        }
+        mottoOnlyEl.style.display = 'none';
+        titleEl.style.display = 'none';
+        breathBox.classList.add('compact');
+      } else {
+        dreamFrame.style.display = 'none';
+        titleEl.style.display = 'block';
+        breathBox.classList.remove('compact');
+        if (mottoText) {
+          mottoOnlyEl.style.display = 'block';
+          mottoOnlyEl.textContent = `“${mottoText}”`;
+        } else {
+          mottoOnlyEl.style.display = 'none';
+        }
+      }
 
       breathBox.style.display = cfg.challengeType === 'breath' ? 'flex' : 'none';
       typingBox.style.display = cfg.challengeType === 'typing' ? 'block' : 'none';
       confirmBox.style.display = cfg.challengeType === 'confirm' ? 'block' : 'none';
 
       if (cfg.challengeType === 'breath') {
-        document.getElementById('ov-title').textContent = '深呼吸';
+        titleEl.textContent = '深呼吸';
         startBreathingCountdown(cfg.breathSec || 10, cfg.sessionMin);
       } else if (cfg.challengeType === 'typing') {
-        document.getElementById('ov-title').textContent = '清醒确认';
+        titleEl.textContent = '清醒确认';
         const phrase = cfg.promptText || '我确定要打开这个应用';
         document.getElementById('ov-target-phrase').textContent = phrase;
         const input = document.getElementById('ov-typing-input');
@@ -1729,7 +2238,7 @@
         contLink.disabled = true;
         contLink.textContent = '输入完成后继续';
       } else {
-        document.getElementById('ov-title').textContent = '三思而后行';
+        titleEl.textContent = '三思而后行';
         document.getElementById('ov-confirm-blocks').textContent = `${cfg.interceptCount} 次`;
         document.getElementById('ov-confirm-session').textContent = `${cfg.sessionMin} 分钟`;
         contLink.disabled = false;
@@ -1741,11 +2250,9 @@
 
     function startBreathingCountdown(totalSec, sessionMin) {
       let left = totalSec;
-      const circumference = 490;
       const secEl = document.getElementById('ov-breath-sec');
       const phaseEl = document.getElementById('ov-breath-phase');
-      const ringProgress = document.getElementById('ov-ring-progress');
-      const ringSvg = document.getElementById('ov-ring-svg');
+      const solidCircle = document.getElementById('ov-solid-circle');
       const contLink = document.getElementById('ov-continue-link');
 
       const updateTick = () => {
@@ -1753,24 +2260,22 @@
         const cycle = elapsed % 10;
         if (cycle < 4) {
           phaseEl.textContent = '吸气';
-          ringSvg.classList.add('inhale');
-          ringSvg.classList.remove('exhale');
+          solidCircle.classList.add('inhale');
+          solidCircle.classList.remove('exhale');
         } else if (cycle < 6) {
           phaseEl.textContent = '屏息';
         } else {
           phaseEl.textContent = '呼气';
-          ringSvg.classList.remove('inhale');
-          ringSvg.classList.add('exhale');
+          solidCircle.classList.remove('inhale');
+          solidCircle.classList.add('exhale');
         }
 
         secEl.textContent = left;
-        const progressOffset = circumference - (elapsed / totalSec) * circumference;
-        ringProgress.style.strokeDashoffset = String(progressOffset);
 
         if (left <= 0) {
           clearInterval(state.breathTimer);
-          ringSvg.classList.remove('inhale', 'exhale');
-          phaseEl.textContent = '完成';
+          solidCircle.classList.remove('inhale', 'exhale');
+          phaseEl.textContent = '呼吸完成';
           contLink.disabled = false;
           contLink.textContent = `继续打开 (${sessionMin} 分钟)`;
         } else {
@@ -1827,6 +2332,7 @@
       applyTheme();
     }
 
+    state.inspiration.imageDataUrl = buildPresetPhotoDataUrl('tower');
     renderAll();
   </script>
 </body>

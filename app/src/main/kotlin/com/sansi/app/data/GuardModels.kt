@@ -6,6 +6,23 @@ enum class ThemeMode(val label: String) {
     DARK("深色"),
 }
 
+enum class DreamTone(val label: String) {
+    MUTED("微褪色（推荐）"),
+    MONO("黑白胶片"),
+    VIVID("原彩"),
+}
+
+enum class DreamFitMode(val label: String) {
+    FRAME("自适应画框"),
+    CONTAIN("完整不裁切"),
+}
+
+enum class DreamOrientation {
+    LANDSCAPE,
+    PORTRAIT,
+    SQUARE,
+}
+
 enum class ChallengeType(val label: String) {
     BREATH_10S("深呼吸"),
     TYPING("输入指定文案"),
@@ -77,4 +94,12 @@ data class GuardSettings(
     val shizukuForceStopOnExpire: Boolean = false,
     val hideFromRecents: Boolean = false,
     val antiImpulseProtect: Boolean = false,
+    val inspirationEnabled: Boolean = false,
+    val inspirationMotto: String = "",
+    val hasInspirationImage: Boolean = false,
+    val inspirationImageVersion: Long = 0L,
+    val inspirationOrientation: DreamOrientation = DreamOrientation.LANDSCAPE,
+    val inspirationFitMode: DreamFitMode = DreamFitMode.FRAME,
+    val inspirationFocalY: Int = 35,
+    val inspirationTone: DreamTone = DreamTone.MUTED,
 )

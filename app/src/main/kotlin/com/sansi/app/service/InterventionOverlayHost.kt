@@ -3,10 +3,16 @@ package com.sansi.app.service
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
@@ -25,13 +31,19 @@ import android.view.animation.LinearInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.sansi.app.data.ChallengeType
+import com.sansi.app.data.DreamFitMode
+import com.sansi.app.data.DreamOrientation
+import com.sansi.app.data.DreamTone
+import com.sansi.app.data.GuardSettings
 import com.sansi.app.data.ThemeMode
 import com.sansi.app.domain.GuardState
 import com.sansi.app.ui.intervention.formatDuration
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 
 /**
  * Pure native Android View overlay (zero Compose-in-Service crash risk),
@@ -59,17 +71,21 @@ class InterventionOverlayHost(
     private var cycleAnimator: ValueAnimator? = null
     private var breathingRunnable: Runnable? = null
 
-    fun render(state: GuardState, themeMode: ThemeMode) {
+    fun render(
+        state: GuardState,
+        settings: GuardSettings,
+        dreamBitmap: Bitmap? = null,
+    ) {
         if (state !is GuardState.Intercepting) {
             dismiss()
             return
         }
         stopBreathing()
-        val colors = resolveColors(themeMode)
+        val colors = resolveColors(settings.themeMode)
         val root = ensureContainer(colors) ?: return
         root.setBackgroundColor(colors.bg)
         root.removeAllViews()
-        root.addView(buildVisualBrakeView(state, colors))
+        root.addView(buildVisualBrakeView(state, settings, dreamBitmap, colors))
     }
 
     fun dismiss() {
@@ -150,18 +166,40 @@ class InterventionOverlayHost(
 
     private fun buildVisualBrakeView(
         state: GuardState.Intercepting,
+        settings: GuardSettings,
+        dreamBitmap: Bitmap?,
         colors: NativeZenColors,
     ): View {
         val exhausted = state.remainingDailySec <= 0 || state.nextSessionSec <= 0
+        val effectiveBitmap = if (settings.inspirationEnabled && settings.hasInspirationImage && dreamBitmap != null && !dreamBitmap.isRecycled) {
+            dreamBitmap
+        } else {
+            null
+        }
+        val trimmedMotto = if (settings.inspirationEnabled) settings.inspirationMotto.trim() else ""
+        val hasImage = effectiveBitmap != null
+        val hasMottoOnly = !hasImage && trimmedMotto.isNotEmpty()
 
+        val scrollView = ScrollView(context).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            setBackgroundColor(colors.bg)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            )
+        }
+
+        val vPad = if (hasImage) dp(24) else dp(36)
         val layout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(colors.bg)
-            setPadding(dp(28), dp(36), dp(28), dp(36))
+            setPadding(dp(28), vPad, dp(28), vPad)
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
             )
         }
 
@@ -176,31 +214,41 @@ class InterventionOverlayHost(
                 gravity = Gravity.CENTER
             },
         )
-        layout.addView(spacer(12))
 
-        // 衬线体大标题
-        val titleStr = when {
-            exhausted -> "今日额度已满"
-            state.challengeType == ChallengeType.BREATH_10S -> "深呼吸"
-            state.challengeType == ChallengeType.TYPING -> "清醒确认"
-            else -> "三思而后行"
+        if (!hasImage) {
+            layout.addView(spacer(12))
+
+            // 衬线体大标题
+            val titleStr = when {
+                exhausted -> "今日额度已满"
+                state.challengeType == ChallengeType.BREATH_10S -> "深呼吸"
+                state.challengeType == ChallengeType.TYPING -> "清醒确认"
+                else -> "三思而后行"
+            }
+            layout.addView(
+                TextView(context).apply {
+                    text = titleStr
+                    textSize = 26f
+                    setTextColor(colors.fg)
+                    typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                    letterSpacing = 0.04f
+                    gravity = Gravity.CENTER
+                },
+            )
+            layout.addView(spacer(8))
+        } else {
+            layout.addView(spacer(6))
+        }
+
+        // 副标题：应用名与今日额度
+        val subtitleStr = if (hasImage && exhausted) {
+            "${state.appName} · 今日额度已满（${formatDuration(state.usedTodaySec)} / ${formatDuration(state.dailyLimitSec)}）"
+        } else {
+            "${state.appName} · 已用 ${formatDuration(state.usedTodaySec)} / ${formatDuration(state.dailyLimitSec)}"
         }
         layout.addView(
             TextView(context).apply {
-                text = titleStr
-                textSize = 26f
-                setTextColor(colors.fg)
-                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                letterSpacing = 0.04f
-                gravity = Gravity.CENTER
-            },
-        )
-        layout.addView(spacer(8))
-
-        // 副标题：应用名与今日额度
-        layout.addView(
-            TextView(context).apply {
-                text = "${state.appName} · 已用 ${formatDuration(state.usedTodaySec)} / ${formatDuration(state.dailyLimitSec)}"
+                text = subtitleStr
                 textSize = 13f
                 setTextColor(colors.muted)
                 typeface = Typeface.SANS_SERIF
@@ -208,7 +256,16 @@ class InterventionOverlayHost(
                 gravity = Gravity.CENTER
             },
         )
-        layout.addView(spacer(30))
+
+        if (hasImage && effectiveBitmap != null) {
+            layout.addView(spacer(16))
+            layout.addView(buildNativeDreamMatFrame(effectiveBitmap, trimmedMotto, settings, colors))
+        } else if (hasMottoOnly) {
+            layout.addView(spacer(20))
+            layout.addView(buildNativeMottoQuoteBlock(trimmedMotto, colors))
+        }
+
+        layout.addView(spacer(if (hasImage) 18 else if (hasMottoOnly) 22 else 30))
 
         // 视觉刹车底部低对比度纯文字继续链接（由上方挑战模块控制解锁）
         val continueLink = TextView(context).apply {
@@ -237,12 +294,25 @@ class InterventionOverlayHost(
                 continueLink.alpha = 1f
             }
         } else if (state.challengeType == ChallengeType.BREATH_10S) {
+            val circleDp = when {
+                hasImage -> 82
+                hasMottoOnly -> 156
+                else -> 200
+            }
+            val countSp = when {
+                hasImage -> 20f
+                hasMottoOnly -> 28f
+                else -> 34f
+            }
             buildBreathingChallenge(
                 parent = layout,
                 totalSec = state.breathDurationSec.coerceAtLeast(5),
                 nextSessionSec = state.nextSessionSec,
                 colors = colors,
                 continueLink = continueLink,
+                circleDp = circleDp,
+                countSp = countSp,
+                compact = hasImage,
             )
         } else {
             buildTypingChallenge(
@@ -254,7 +324,7 @@ class InterventionOverlayHost(
             )
         }
 
-        layout.addView(spacer(34))
+        layout.addView(spacer(if (hasImage) 20 else if (hasMottoOnly) 26 else 34))
 
         // 视觉刹车原则：高对比度实心圆角胶囊主按钮
         val primaryBtn = TextView(context).apply {
@@ -275,10 +345,159 @@ class InterventionOverlayHost(
             setOnClickListener { onGiveUp() }
         }
         layout.addView(primaryBtn)
-        layout.addView(spacer(16))
+        layout.addView(spacer(if (hasImage) 12 else 16))
         layout.addView(continueLink)
 
-        return layout
+        scrollView.addView(layout)
+        return scrollView
+    }
+
+    private fun buildNativeMottoQuoteBlock(
+        motto: String,
+        colors: NativeZenColors,
+    ): View {
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+            addView(
+                View(context).apply {
+                    setBackgroundColor(colors.border)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dp(1),
+                    )
+                },
+            )
+            addView(
+                TextView(context).apply {
+                    text = "“$motto”"
+                    textSize = 18f
+                    setTextColor(colors.fg)
+                    typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                    letterSpacing = 0.05f
+                    setLineSpacing(dp(6).toFloat(), 1f)
+                    gravity = Gravity.CENTER
+                    setPadding(dp(12), dp(14), dp(12), dp(14))
+                },
+            )
+            addView(
+                View(context).apply {
+                    setBackgroundColor(colors.border)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dp(1),
+                    )
+                },
+            )
+        }
+    }
+
+    private fun buildNativeDreamMatFrame(
+        bitmap: Bitmap,
+        motto: String,
+        settings: GuardSettings,
+        colors: NativeZenColors,
+    ): View {
+        val fitMode = settings.inspirationFitMode
+        val dreamOrientation = settings.inspirationOrientation
+
+        val screenWidthPx = context.resources.displayMetrics.widthPixels
+        val maxContentWidthPx = (screenWidthPx - dp(56)).coerceAtLeast(dp(200))
+
+        val outerWidthPx: Int
+        val photoLayoutParams: LinearLayout.LayoutParams
+
+        if (fitMode == DreamFitMode.CONTAIN) {
+            val maxInnerW = minOf(maxContentWidthPx - dp(20), dp(290)).coerceAtLeast(dp(120))
+            val maxInnerH = dp(220)
+            val ratio = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1).toFloat()
+            var innerW = maxInnerW
+            var innerH = (innerW / ratio).roundToInt().coerceAtLeast(1)
+            if (innerH > maxInnerH) {
+                innerH = maxInnerH
+                innerW = (innerH * ratio).roundToInt().coerceAtLeast(1)
+            }
+            outerWidthPx = if (motto.isNotEmpty()) {
+                maxOf(innerW + dp(20), minOf(dp(196), maxContentWidthPx))
+            } else {
+                innerW + dp(20)
+            }
+            photoLayoutParams = LinearLayout.LayoutParams(innerW, innerH)
+        } else {
+            when (dreamOrientation) {
+                DreamOrientation.PORTRAIT -> {
+                    outerWidthPx = minOf(dp(196), maxContentWidthPx)
+                    photoLayoutParams = LinearLayout.LayoutParams(dp(162), dp(216))
+                }
+                DreamOrientation.SQUARE -> {
+                    outerWidthPx = minOf(dp(216), maxContentWidthPx)
+                    photoLayoutParams = LinearLayout.LayoutParams(dp(192), dp(192))
+                }
+                DreamOrientation.LANDSCAPE -> {
+                    outerWidthPx = LinearLayout.LayoutParams.MATCH_PARENT
+                    val innerW = (maxContentWidthPx - dp(20)).coerceAtLeast(dp(160))
+                    val innerH = (innerW * 9f / 16f).roundToInt()
+                    photoLayoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        innerH,
+                    )
+                }
+            }
+        }
+
+        val matBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = GradientDrawable().apply {
+                setColor(colors.bg)
+                setStroke(dp(1), colors.border)
+                cornerRadius = dp(18).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                outerWidthPx,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+        }
+
+        val photoView = NativeDreamPhotoView(
+            context = context,
+            bitmap = bitmap,
+            fitMode = fitMode,
+            focalYPercent = settings.inspirationFocalY,
+            tone = settings.inspirationTone,
+            borderColor = colors.border,
+            cornerRadiusPx = dp(10).toFloat(),
+            borderWidthPx = dp(1).coerceAtLeast(1).toFloat(),
+        ).apply {
+            layoutParams = photoLayoutParams
+        }
+        matBox.addView(photoView)
+
+        if (motto.isNotEmpty()) {
+            matBox.addView(
+                TextView(context).apply {
+                    text = motto
+                    textSize = 15f
+                    setTextColor(colors.fg)
+                    typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                    letterSpacing = 0.05f
+                    setLineSpacing(dp(5).toFloat(), 1f)
+                    gravity = Gravity.CENTER
+                    setPadding(dp(6), dp(12), dp(6), dp(4))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    )
+                },
+            )
+        }
+
+        return matBox
     }
 
     private fun buildSummaryGridBox(
@@ -346,8 +565,11 @@ class InterventionOverlayHost(
         nextSessionSec: Int,
         colors: NativeZenColors,
         continueLink: TextView,
+        circleDp: Int = 200,
+        countSp: Float = 34f,
+        compact: Boolean = false,
     ) {
-        val boxSize = dp(200)
+        val boxSize = dp(circleDp)
         val circleContainer = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(boxSize, boxSize)
         }
@@ -364,7 +586,7 @@ class InterventionOverlayHost(
 
         val countText = TextView(context).apply {
             text = "$totalSec"
-            textSize = 34f
+            textSize = countSp
             setTextColor(colors.primaryFg)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             letterSpacing = 0.04f
@@ -377,11 +599,11 @@ class InterventionOverlayHost(
         circleContainer.addView(solidCircleView)
         circleContainer.addView(countText)
         parent.addView(circleContainer)
-        parent.addView(spacer(16))
+        parent.addView(spacer(if (compact) 10 else 16))
 
         val phaseView = TextView(context).apply {
             text = "吸气"
-            textSize = 14f
+            textSize = if (compact) 12f else 14f
             setTextColor(colors.muted)
             letterSpacing = 0.16f
             gravity = Gravity.CENTER
@@ -592,6 +814,75 @@ class InterventionOverlayHost(
             val minRadius = maxRadius * 0.68f
             val radius = minRadius + (maxRadius - minRadius) * breathRatio
             canvas.drawCircle(cx, cy, radius, solidCirclePaint)
+        }
+    }
+
+    private class NativeDreamPhotoView(
+        context: Context,
+        private val bitmap: Bitmap,
+        private val fitMode: DreamFitMode,
+        private val focalYPercent: Int,
+        tone: DreamTone,
+        borderColor: Int,
+        private val cornerRadiusPx: Float,
+        private val borderWidthPx: Float,
+    ) : View(context) {
+
+        private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = when (tone) {
+                DreamTone.VIVID -> null
+                DreamTone.MUTED -> ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.68f) })
+                DreamTone.MONO -> ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+            }
+        }
+
+        private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = borderWidthPx
+            color = borderColor
+        }
+
+        private val clipPath = Path()
+        private val dstRect = RectF()
+        private val borderRect = RectF()
+        private val srcRect = Rect()
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            if (bitmap.isRecycled || width <= 0 || height <= 0) return
+
+            val dstW = width.toFloat()
+            val dstH = height.toFloat()
+            dstRect.set(0f, 0f, dstW, dstH)
+
+            clipPath.reset()
+            clipPath.addRoundRect(dstRect, cornerRadiusPx, cornerRadiusPx, Path.Direction.CW)
+
+            val saveCount = canvas.save()
+            canvas.clipPath(clipPath)
+
+            if (fitMode == DreamFitMode.CONTAIN) {
+                srcRect.set(0, 0, bitmap.width, bitmap.height)
+            } else {
+                val srcW = bitmap.width.toFloat()
+                val srcH = bitmap.height.toFloat()
+                val scale = maxOf(dstW / srcW, dstH / srcH)
+                val cropW = (dstW / scale).coerceAtMost(srcW)
+                val cropH = (dstH / scale).coerceAtMost(srcH)
+                val srcX = ((srcW - cropW) * 0.5f).roundToInt().coerceAtLeast(0)
+                val fy = focalYPercent.coerceIn(0, 100) / 100f
+                val srcY = ((srcH - cropH) * fy).roundToInt().coerceAtLeast(0)
+                val right = (srcX + cropW.roundToInt()).coerceAtMost(bitmap.width)
+                val bottom = (srcY + cropH.roundToInt()).coerceAtMost(bitmap.height)
+                srcRect.set(srcX, srcY, right, bottom)
+            }
+
+            canvas.drawBitmap(bitmap, srcRect, dstRect, imagePaint)
+            canvas.restoreToCount(saveCount)
+
+            val inset = borderWidthPx * 0.5f
+            borderRect.set(inset, inset, dstW - inset, dstH - inset)
+            canvas.drawRoundRect(borderRect, cornerRadiusPx, cornerRadiusPx, borderPaint)
         }
     }
 }
