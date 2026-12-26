@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">三思</string>
+    <string name="accessibility_service_description">三思（Thrice）通过无障碍服务识别当前前台打开的应用，在命中专注规则时弹出冷静提醒与呼吸/打字挑战，并在单次时长到期后自动返回桌面。</string>
+</resources>

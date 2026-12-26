@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>三思 · Thrice — 交互原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       双主题色值变量表（严格遵循规范，组件内严禁写死任何颜色）
+       ========================================================= */
+    :root,
+    [data-theme="light"] {
+      --ss-font-serif: "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+      --ss-font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --ss-bg: #FFFFFF;
+      --ss-border: #E5E5E5;
+      --ss-fg: #111111;
+      --ss-muted: #737373;
+      --ss-primary-bg: #111111;
+      --ss-primary-fg: #FFFFFF;
+      --ss-nav-pill: #F0F0F0;
+      --ss-illus-bg: #EEF0F6;
+      --ss-illus-stroke: #1E2452;
+    }
+
+    [data-theme="dark"] {
+      --ss-bg: #000000;
+      --ss-border: #262626;
+      --ss-fg: #FFFFFF;
+      --ss-muted: #8E8E93;
+      --ss-primary-bg: #FFFFFF;
+      --ss-primary-fg: #000000;
+      --ss-nav-pill: #2C2C2E;
+      --ss-illus-bg: #1E2452;
+      --ss-illus-stroke: #FFFFFF;
+    }
+
+    /* =========================================================
+       全局基础与铁律：框内框外同色、零阴影、1px 细描边
+       ========================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: none !important;
+    }
+
+    html, body {
+      background-color: var(--ss-bg);
+      color: var(--ss-fg);
+      font-family: var(--ss-font-sans);
+      font-size: 14px;
+      line-height: 1.72;
+      letter-spacing: 0.055em;
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .muted-desc {
+      font-size: 12px;
+      color: var(--ss-muted);
+      letter-spacing: 0.075em;
+      line-height: 1.88;
+      margin-top: 5px;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+      background: var(--ss-bg);
+      border: none;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    /* 桌面浏览器预览外框（竖屏手机比例），手机端自动全屏无缝显示 */
+    .stage {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 12px 24px;
+      background-color: var(--ss-bg);
+      gap: 12px;
+    }
+
+    .proto-toolbar {
+      width: 100%;
+      max-width: 392px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 12px;
+      background-color: var(--ss-bg);
+      border: 1px solid var(--ss-border);
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .proto-toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .proto-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--ss-border);
+      background-color: var(--ss-bg);
+      color: var(--ss-muted);
+      font-size: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .proto-chip.active,
+    .proto-chip:hover {
+      color: var(--ss-fg);
+      border-color: var(--ss-fg);
+    }
+
+    .proto-chip-solid {
+      padding: 4px 11px;
+      border-radius: 999px;
+      background-color: var(--ss-primary-bg);
+      color: var(--ss-primary-fg);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* 手机竖屏视口容器 (390 x 820) */
+    .phone-frame {
+      position: relative;
+      width: 100%;
+      max-width: 392px;
+      height: 812px;
+      background-color: var(--ss-bg);
+      border: 1px solid var(--ss-border);
+      border-radius: 36px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 440px) {
+      .stage {
+        padding: 0;
+        gap: 0;
+      }
+      .proto-toolbar {
+        max-width: 100%;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+      }
+      .phone-frame {
+        max-width: 100%;
+        height: calc(100vh - 46px);
+        border: none;
+        border-radius: 0;
+      }
+    }
+
+    /* 顶部状态栏模拟 */
+    .status-bar {
+      height: 36px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ss-fg);
+      background-color: var(--ss-bg);
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ss-fg);
+    }
+
+    /* 视图容器 */
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      background-color: var(--ss-bg);
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 20px 28px;
+      background-color: var(--ss-bg);
+    }
+
+    .scroll-body::-webkit-scrollbar {
+      width: 0;
+      height: 0;
+    }
+
+    /* =========================================================
+       通用禅意组件：1px 细描边 + 18px 大圆角 + 框内同色
+       ========================================================= */
+    .zen-box {
+      background-color: var(--ss-bg);
+      border: 1px solid var(--ss-border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .zen-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 17px 18px;
+      background-color: var(--ss-bg);
+    }
+
+    .zen-row + .zen-row {
+      border-top: 1px solid var(--ss-border);
+    }
+
+    .section-label {
+      font-size: 12px;
+      color: var(--ss-muted);
+      letter-spacing: 0.08em;
+      margin: 22px 4px 10px;
+    }
+
+    .section-label:first-child {
+      margin-top: 4px;
+    }
+
+    /* 胶囊按钮规范 */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 48px;
+      padding: 0 22px;
+      border-radius: 999px;
+      background-color: var(--ss-primary-bg);
+      color: var(--ss-primary-fg);
+      font-size: 15px;
+      font-weight: 600;
+      width: 100%;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background-color: var(--ss-bg);
+      color: var(--ss-fg);
+      border: 1px solid var(--ss-border);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .pill-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--ss-border);
+      background-color: var(--ss-bg);
+      color: var(--ss-muted);
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .pill-toggle.on {
+      background-color: var(--ss-primary-bg);
+      color: var(--ss-primary-fg);
+      border-color: var(--ss-primary-bg);
+    }
+
+    /* =========================================================
+       前置层：首次启动权限引导 (Onboarding)
+       ========================================================= */
+    .onboarding-header {
+      padding: 28px 4px 24px;
+    }
+
+    .brand-title {
+      font-family: var(--ss-font-serif);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ss-fg);
+    }
+
+    .brand-subtitle {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--ss-muted);
+      letter-spacing: 0.07em;
+      line-height: 1.85;
+    }
+
+    .perm-check {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--ss-border);
+      background-color: var(--ss-bg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: transparent;
+      transition: all 0.15s ease;
+    }
+
+    .perm-check.granted {
+      background-color: var(--ss-primary-bg);
+      border-color: var(--ss-primary-bg);
+      color: var(--ss-primary-fg);
+    }
+
+    .bottom-action-bar {
+      padding: 14px 20px 22px;
+      background-color: var(--ss-bg);
+      border-top: 1px solid var(--ss-border);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       第一层：主页面（管控总览）
+       ========================================================= */
+    .home-top {
+      padding: 14px 20px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background-color: var(--ss-bg);
+      flex-shrink: 0;
+    }
+
+    .page-title {
+      font-family: var(--ss-font-serif);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+    }
+
+    .page-subtitle {
+      margin-top: 5px;
+      font-size: 12.5px;
+      color: var(--ss-muted);
+      letter-spacing: 0.07em;
+    }
+
+    /* 异常警告条 */
+    .warning-banner {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--ss-fg);
+      border-radius: 16px;
+      background-color: var(--ss-bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* 管控应用卡片 */
+    .app-card {
+      background-color: var(--ss-bg);
+      border: 1px solid var(--ss-border);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .app-card:hover {
+      border-color: var(--ss-muted);
+    }
+
+    .app-card-head {
+      padding: 17px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background-color: var(--ss-bg);
+    }
+
+    .app-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .app-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--ss-border);
+      background-color: var(--ss-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--ss-fg);
+    }
+
+    .app-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ss-fg);
+    }
+
+    .app-usage {
+      font-size: 12px;
+      color: var(--ss-muted);
+      margin-top: 2px;
+    }
+
+    /* 2x2 极简规则摘要网格 */
+    .rule-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--ss-border);
+      background-color: var(--ss-bg);
+    }
+
+    .rule-cell {
+      padding: 13px 18px;
+      background-color: var(--ss-bg);
+    }
+
+    .rule-cell:nth-child(2n) {
+      border-left: 1px solid var(--ss-border);
+    }
+
+    .rule-cell:nth-child(n+3) {
+      border-top: 1px solid var(--ss-border);
+    }
+
+    .rule-cell-label {
+      font-size: 11px;
+      color: var(--ss-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .rule-cell-val {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ss-fg);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 底部极简三 Tab 导航栏 */
+    .bottom-nav {
+      height: 68px;
+      border-top: 1px solid var(--ss-border);
+      background-color: var(--ss-bg);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+      flex-shrink: 0;
+      padding-bottom: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background-color: var(--ss-bg);
+      color: var(--ss-muted);
+      font-size: 11px;
+      height: 100%;
+    }
+
+    .nav-item.active {
+      color: var(--ss-fg);
+      font-weight: 600;
+    }
+
+    /* 底部导航选中态胶囊：仅包裹当前选中 Tab 图标 */
+    .nav-icon-pill {
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: transparent;
+      transition: background-color 0.15s ease;
+    }
+
+    .nav-item.active .nav-icon-pill {
+      background-color: var(--ss-nav-pill);
+    }
+
+    /* =========================================================
+       第二层：单应用规则配置页 & 设置页子组件
+       ========================================================= */
+    .subpage-bar {
+      height: 54px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--ss-border);
+      background-color: var(--ss-bg);
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ss-fg);
+      padding: 6px 4px;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .option-chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--ss-border);
+      background-color: var(--ss-bg);
+      color: var(--ss-muted);
+      font-size: 13px;
+    }
+
+    .option-chip.selected {
+      background-color: var(--ss-primary-bg);
+      color: var(--ss-primary-fg);
+      border-color: var(--ss-primary-bg);
+      font-weight: 600;
+    }
+
+    .radio-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 1px solid var(--ss-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .radio-dot.checked {
+      border-color: var(--ss-fg);
+    }
+
+    .radio-dot.checked::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background-color: var(--ss-fg);
+    }
+
+    .zen-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--ss-border);
+      border-radius: 12px;
+      background-color: var(--ss-bg);
+      color: var(--ss-fg);
+      font-size: 13px;
+    }
+
+    .zen-input:focus {
+      border-color: var(--ss-fg);
+    }
+
+    .time-range-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .time-input {
+      width: 104px;
+      text-align: center;
+      padding: 7px 10px;
+      border: 1px solid var(--ss-border);
+      border-radius: 10px;
+      background-color: var(--ss-bg);
+      color: var(--ss-fg);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 统计页极简线条柱状图 */
+    .bar-chart {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      align-items: end;
+      height: 130px;
+      padding: 18px 8px 6px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar-track {
+      width: 14px;
+      height: 86px;
+      border: 1px solid var(--ss-border);
+      border-radius: 999px;
+      background-color: var(--ss-bg);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background-color: var(--ss-fg);
+      border-radius: 999px;
+    }
+
+    /* =========================================================
+       应用选择抽屉 & 独立全屏拦截浮层 (Overlay)
+       ========================================================= */
+    .modal-layer {
+      position: absolute;
+      inset: 0;
+      background-color: var(--ss-bg);
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+    }
+
+    .modal-layer.active {
+      display: flex;
+    }
+
+    .overlay-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 28px 36px;
+      text-align: center;
+      background-color: var(--ss-bg);
+    }
+
+    .breath-ring-wrap {
+      position: relative;
+      width: 188px;
+      height: 188px;
+      margin: 28px 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .breath-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 188px;
+      height: 188px;
+      transform: rotate(-90deg);
+      transition: transform 0.9s ease-in-out;
+    }
+
+    .breath-ring-svg.inhale {
+      transform: rotate(-90deg) scale(1.08);
+    }
+
+    .breath-ring-svg.exhale {
+      transform: rotate(-90deg) scale(0.92);
+    }
+
+    .breath-count {
+      font-size: 40px;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      color: var(--ss-fg);
+    }
+
+    .breath-phase {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ss-fg);
+      margin-bottom: 4px;
+    }
+
+    /* 视觉刹车原则：极小、低对比度纯文字继续链接 */
+    .continue-text-link {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--ss-muted);
+      background: transparent;
+      border: none;
+      padding: 6px 10px;
+      text-decoration: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .continue-text-link:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .continue-text-link:not(:disabled):hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <!-- 浏览器预览快捷控制条 -->
+    <div class="proto-toolbar">
+      <div class="proto-toolbar-group">
+        <button class="proto-chip" id="tb-onboarding" onclick="switchRootScreen('onboarding')">引导页</button>
+        <button class="proto-chip active" id="tb-main" onclick="switchRootScreen('main')">主页面</button>
+        <button class="proto-chip" onclick="openOverlayDemo('breath')">呼吸拦截</button>
+        <button class="proto-chip" onclick="openOverlayDemo('typing')">文案拦截</button>
+      </div>
+      <button class="proto-chip-solid" id="theme-quick-btn" onclick="cycleThemeQuick()">深色模式</button>
+    </div>
+
+    <!-- 竖屏手机交互视口 -->
+    <div class="phone-frame">
+      <!-- 手机顶部状态栏 -->
+      <div class="status-bar">
+        <span>09:41</span>
+        <div class="status-icons">
+          <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M1 8.5h1.5M4.5 6.5H6M8 4.5h1.5M11.5 2h1.5" stroke-linecap="round"/>
+          </svg>
+          <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" stroke-width="1.2">
+            <rect x="1" y="1.5" width="16" height="8" rx="2"/>
+            <rect x="3" y="3.5" width="11" height="4" rx="1" fill="currentColor" stroke="none"/>
+            <path d="M18.5 4v3" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           前置层：首次启动权限引导 (Onboarding)
+           ===================================================== -->
+      <section class="screen" id="screen-onboarding">
+        <div class="scroll-body">
+          <div class="onboarding-header">
+            <div class="brand-title">三思</div>
+            <p class="brand-subtitle">在冲动打开之前，留出三次呼吸的空隙。开始前请完成三项核心授权。</p>
+          </div>
+
+          <div class="zen-box" id="onboarding-perm-list"></div>
+        </div>
+
+        <div class="bottom-action-bar">
+          <button class="btn-primary" id="btn-enter-main" onclick="finishOnboarding()">进入三思</button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           第一层：主框架（主页 / 统计 / 设置 三 Tab）
+           ===================================================== -->
+      <section class="screen active" id="screen-main">
+        <!-- Tab 1: 主页（管控总览） -->
+        <div class="screen active" id="tab-home">
+          <div class="home-top">
+            <div>
+              <h1 class="page-title">三思</h1>
+              <p class="page-subtitle" id="home-subtitle">守护 2 个应用</p>
+            </div>
+            <button class="btn-outline" onclick="openAddAppModal()">+ 添加</button>
+          </div>
+
+          <div class="scroll-body">
+            <!-- 核心服务断开异常警告条 -->
+            <div class="warning-banner" id="service-warning" style="display: none;">
+              <div style="font-size: 13px; font-weight: 600;">无障碍服务已断开</div>
+              <button class="pill-toggle on" onclick="recoverCoreService()">一键恢复</button>
+            </div>
+
+            <!-- 拦截弹窗快速测试入口 -->
+            <div class="zen-box" style="margin-bottom: 16px;">
+              <div class="zen-row" style="padding: 13px 18px;">
+                <span style="font-size: 13px; font-weight: 600;">拦截预览</span>
+                <div style="display: flex; gap: 6px;">
+                  <button class="pill-toggle" onclick="openOverlayDemo('breath')">深呼吸</button>
+                  <button class="pill-toggle" onclick="openOverlayDemo('typing')">输文案</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 已管控应用卡片列表 -->
+            <div id="app-card-list"></div>
+
+            <!-- 底部添加受控应用入口 -->
+            <button class="zen-box" onclick="openAddAppModal()" style="width: 100%; padding: 15px; text-align: center; color: var(--ss-muted); font-size: 13px;">
+              + 添加应用
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: 统计 -->
+        <div class="screen" id="tab-stats">
+          <div class="home-top">
+            <div>
+              <h1 class="page-title">统计</h1>
+              <p class="page-subtitle">今日专注记录</p>
+            </div>
+          </div>
+
+          <div class="scroll-body">
+            <div class="zen-box">
+              <div class="rule-grid" style="border-top: none;">
+                <div class="rule-cell">
+                  <div class="rule-cell-label">触发拦截</div>
+                  <div class="rule-cell-val" style="font-size: 20px; font-weight: 700;" id="stat-total-blocks">11 次</div>
+                </div>
+                <div class="rule-cell">
+                  <div class="rule-cell-label">主动放下</div>
+                  <div class="rule-cell-val" style="font-size: 20px; font-weight: 700;">82%</div>
+                </div>
+                <div class="rule-cell">
+                  <div class="rule-cell-label">累计使用</div>
+                  <div class="rule-cell-val" style="font-size: 16px; font-weight: 600;" id="stat-total-used">35 分钟</div>
+                </div>
+                <div class="rule-cell">
+                  <div class="rule-cell-label">节省时长</div>
+                  <div class="rule-cell-val" style="font-size: 16px; font-weight: 600;">80 分钟</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-label">近七日</div>
+            <div class="zen-box" style="padding: 12px 14px 14px;">
+              <div class="bar-chart" id="stats-bar-chart"></div>
+            </div>
+
+            <div class="section-label">应用明细</div>
+            <div class="zen-box" id="stats-app-breakdown"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 设置与进阶授权页（页面 B） -->
+        <div class="screen" id="tab-settings">
+          <div class="home-top">
+            <div>
+              <h1 class="page-title">设置</h1>
+              <p class="page-subtitle">权限与偏好</p>
+            </div>
+          </div>
+
+          <div class="scroll-body">
+            <!-- 进阶授权专区 -->
+            <div class="section-label">进阶授权</div>
+            <div class="zen-box">
+              <div class="zen-row" style="align-items: flex-start; flex-direction: column; gap: 12px;">
+                <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <div style="font-size: 15px; font-weight: 600;">Shizuku 特权引擎</div>
+                    <div class="muted-desc" id="shizuku-status-text">
+                      未连接 · 可选进阶增强
+                    </div>
+                  </div>
+                  <span class="pill-toggle" id="shizuku-badge">未授权</span>
+                </div>
+                <div class="muted-desc" style="border-top: 1px solid var(--ss-border); padding-top: 12px; margin-top: 0; width: 100%;">
+                  授权后可免电脑实现无障碍掉线自动恢复、前台任务栈双通道防漏检，以及限时到期直接终止后台音视频。
+                </div>
+                <button class="btn-primary" style="height: 42px; font-size: 13px;" id="btn-shizuku-auth" onclick="toggleShizukuAuth()">
+                  一键授权 Shizuku
+                </button>
+              </div>
+            </div>
+
+            <!-- 权限与保活中心 -->
+            <div class="section-label">权限与保活</div>
+            <div class="zen-box" id="settings-perm-center"></div>
+
+            <!-- 通用设置 -->
+            <div class="section-label">通用设置</div>
+            <div class="zen-box">
+              <div class="zen-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+                <div style="font-size: 14px; font-weight: 500;">外观主题</div>
+                <div class="chip-group" style="margin-top: 4px;">
+                  <button class="option-chip" id="theme-opt-system" onclick="setThemeMode('system')">跟随系统</button>
+                  <button class="option-chip selected" id="theme-opt-light" onclick="setThemeMode('light')">浅色</button>
+                  <button class="option-chip" id="theme-opt-dark" onclick="setThemeMode('dark')">深色</button>
+                </div>
+              </div>
+
+              <div class="zen-row">
+                <div>
+                  <div style="font-size: 14px; font-weight: 500;">后台任务隐藏</div>
+                  <div class="muted-desc">按返回键退出主界面时隐藏最近任务卡片</div>
+                </div>
+                <button class="pill-toggle" id="toggle-recents" onclick="toggleSettingFlag('hideRecents')">已关闭</button>
+              </div>
+
+              <div class="zen-row">
+                <div>
+                  <div style="font-size: 14px; font-weight: 500;">防误删保护</div>
+                  <div class="muted-desc">管控时段内修改规则或卸载前需先完成挑战</div>
+                </div>
+                <button class="pill-toggle on" id="toggle-antiuninstall" onclick="toggleSettingFlag('antiUninstall')">已开启</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部导航栏：极简三 Tab -->
+        <nav class="bottom-nav">
+          <button class="nav-item active" id="nav-home" onclick="switchMainTab('home')">
+            <span class="nav-icon-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3.5" y="3.5" width="7" height="7" rx="2"/>
+                <rect x="13.5" y="3.5" width="7" height="7" rx="2"/>
+                <rect x="3.5" y="13.5" width="7" height="7" rx="2"/>
+                <rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+              </svg>
+            </span>
+            <span>主页</span>
+          </button>
+
+          <button class="nav-item" id="nav-stats" onclick="switchMainTab('stats')">
+            <span class="nav-icon-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 19V11M12 19V5M19 19v-8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>统计</span>
+          </button>
+
+          <button class="nav-item" id="nav-settings" onclick="switchMainTab('settings')">
+            <span class="nav-icon-pill">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="3.2"/>
+                <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>设置</span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- =====================================================
+           第二层页面 A：单应用规则配置页（扁平第二层）
+           ===================================================== -->
+      <section class="screen" id="screen-rule-detail">
+        <div class="subpage-bar">
+          <button class="back-btn" onclick="closeRuleDetail()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="detail-app-title">应用规则</span>
+          </button>
+          <button class="pill-toggle" onclick="testCurrentEditingAppOverlay()">测试拦截</button>
+        </div>
+
+        <div class="scroll-body">
+          <div class="section-label">时间</div>
+          <div class="zen-box">
+            <!-- 每日总限额 -->
+            <div class="zen-row" style="flex-direction: column; align-items: flex-start;">
+              <div style="width: 100%; display: flex; justify-content: space-between;">
+                <span style="font-weight: 500;">每日限额</span>
+                <span style="color: var(--ss-muted);" id="detail-daily-val">30 分钟</span>
+              </div>
+              <div class="chip-group" id="detail-daily-chips"></div>
+            </div>
+
+            <!-- 允许使用时段 -->
+            <div class="zen-row" style="flex-direction: column; align-items: flex-start;">
+              <span style="font-weight: 500;">允许时段</span>
+              <div class="time-range-row">
+                <input type="time" class="time-input" id="detail-start-time" value="14:00" />
+                <span style="color: var(--ss-muted);">—</span>
+                <input type="time" class="time-input" id="detail-end-time" value="16:00" />
+              </div>
+            </div>
+
+            <!-- 单次放行时长 -->
+            <div class="zen-row" style="flex-direction: column; align-items: flex-start;">
+              <div style="width: 100%; display: flex; justify-content: space-between;">
+                <span style="font-weight: 500;">单次放行</span>
+                <span style="color: var(--ss-muted);" id="detail-session-val">5 分钟</span>
+              </div>
+              <div class="chip-group" id="detail-session-chips"></div>
+            </div>
+          </div>
+
+          <div class="section-label">拦截方式</div>
+          <div class="zen-box" id="detail-challenge-box">
+            <!-- 深呼吸 -->
+            <div class="zen-row" style="flex-direction: column; align-items: flex-start; cursor: pointer;" onclick="selectDetailChallenge('breath')">
+              <div style="width: 100%; display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                  <div style="font-weight: 500;">深呼吸</div>
+                  <div class="muted-desc">跟随圆环完成呼吸引导后放行</div>
+                </div>
+                <span class="radio-dot" id="radio-breath"></span>
+              </div>
+              <div id="expand-breath" style="display: none; width: 100%; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ss-border);" onclick="event.stopPropagation()">
+                <div class="chip-group" style="margin-top: 0;" id="detail-breath-sec-chips"></div>
+              </div>
+            </div>
+
+            <!-- 输入指定文案 -->
+            <div class="zen-row" style="flex-direction: column; align-items: flex-start; cursor: pointer;" onclick="selectDetailChallenge('typing')">
+              <div style="width: 100%; display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                  <div style="font-weight: 500;">输入指定文案</div>
+                  <div class="muted-desc">逐字手动输入确认句子（禁用粘贴）</div>
+                </div>
+                <span class="radio-dot" id="radio-typing"></span>
+              </div>
+              <div id="expand-typing" style="display: none; width: 100%; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ss-border);" onclick="event.stopPropagation()">
+                <input type="text" class="zen-input" id="detail-prompt-input" value="我确定要打开这个应用" />
+              </div>
+            </div>
+
+            <!-- 仅弹窗确认 -->
+            <div class="zen-row" style="flex-direction: column; align-items: flex-start; cursor: pointer;" onclick="selectDetailChallenge('confirm')">
+              <div style="width: 100%; display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                  <div style="font-weight: 500;">仅弹窗确认</div>
+                  <div class="muted-desc">打开时全屏展示额度与视觉刹车提醒</div>
+                </div>
+                <span class="radio-dot" id="radio-confirm"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-action-bar">
+          <button class="btn-primary" onclick="saveRuleDetail()">保存规则</button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           应用选择列表浮层（添加受控应用）
+           ===================================================== -->
+      <div class="modal-layer" id="modal-add-app">
+        <div class="subpage-bar">
+          <button class="back-btn" onclick="closeAddAppModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>选择受控应用</span>
+          </button>
+        </div>
+        <div class="scroll-body">
+          <div class="zen-box" id="candidate-app-list"></div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           独立浮层：全屏拦截弹窗 (Overlay)
+           ===================================================== -->
+      <div class="modal-layer" id="modal-overlay">
+        <div class="overlay-body">
+          <div style="font-size: 12px; color: var(--ss-muted); letter-spacing: 0.16em;">三思</div>
+          <h2 style="font-family: var(--ss-font-serif); font-size: 26px; font-weight: 700; letter-spacing: 0.04em; margin-top: 12px;" id="ov-title">先停一停</h2>
+          <p style="font-size: 13px; color: var(--ss-muted); margin-top: 8px;" id="ov-meta">
+            小黑盒 · 18 / 30 分钟
+          </p>
+
+          <!-- 模式 1：深呼吸圆环 -->
+          <div id="ov-breath-box" style="display: flex; flex-direction: column; align-items: center;">
+            <div class="breath-ring-wrap">
+              <svg class="breath-ring-svg" id="ov-ring-svg" viewBox="0 0 180 180">
+                <circle cx="90" cy="90" r="78" stroke="var(--ss-border)" stroke-width="1.5" fill="none" />
+                <circle id="ov-ring-progress" cx="90" cy="90" r="78" stroke="var(--ss-fg)" stroke-width="2"
+                        stroke-linecap="round" fill="none"
+                        stroke-dasharray="490" stroke-dashoffset="490"
+                        style="transition: stroke-dashoffset 0.95s linear;" />
+              </svg>
+              <div class="breath-count" id="ov-breath-sec">10</div>
+            </div>
+            <div class="breath-phase" id="ov-breath-phase">吸气</div>
+          </div>
+
+          <!-- 模式 2：输入指定文案 -->
+          <div id="ov-typing-box" style="display: none; width: 100%; margin: 30px 0 22px; text-align: left;">
+            <div class="zen-box" style="padding: 15px 18px; margin-bottom: 12px;">
+              <div style="font-size: 11px; color: var(--ss-muted);">输入以下文字</div>
+              <div style="font-size: 15px; font-weight: 600; margin-top: 5px;" id="ov-target-phrase">我确定要打开这个应用</div>
+            </div>
+            <input type="text" class="zen-input" id="ov-typing-input" placeholder="手动输入..."
+                   onpaste="handleOverlayPaste(event)" oninput="checkOverlayTyping()" />
+            <div id="ov-paste-tip" style="display: none; font-size: 12px; color: var(--ss-muted); margin-top: 6px;">
+              已禁用粘贴
+            </div>
+          </div>
+
+          <!-- 模式 3：仅弹窗确认 -->
+          <div id="ov-confirm-box" style="display: none; width: 100%; margin: 28px 0 22px;">
+            <div class="zen-box">
+              <div class="rule-grid" style="border-top: none;">
+                <div class="rule-cell">
+                  <div class="rule-cell-label">今日已拦截</div>
+                  <div class="rule-cell-val" id="ov-confirm-blocks">4 次</div>
+                </div>
+                <div class="rule-cell">
+                  <div class="rule-cell-label">本次可放行</div>
+                  <div class="rule-cell-val" id="ov-confirm-session">5 分钟</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 视觉刹车：高对比度实心主按钮 vs 极小低对比度纯文字链接 -->
+          <div style="width: 100%; margin-top: 26px; display: flex; flex-direction: column; align-items: center;">
+            <button class="btn-primary" onclick="giveUpAndReturnHome()">放下手机 · 返回桌面</button>
+            <button class="continue-text-link" id="ov-continue-link" onclick="proceedToGuardedApp()" disabled>
+              完成呼吸后可继续打开 (10s)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       状态数据源
+       ========================================================= */
+    const state = {
+      themeMode: 'light', // 'light' | 'dark' | 'system'
+      shizukuAuthorized: false,
+      showIllustration: true,
+      hideRecents: false,
+      antiUninstall: true,
+      permissions: [
+        {
+          key: 'accessibility',
+          name: '无障碍服务',
+          desc: '识别受控应用打开瞬间，并在限时到期后自动返回桌面',
+          granted: true
+        },
+        {
+          key: 'overlay',
+          name: '悬浮窗权限',
+          desc: '在进入受控应用前展示全屏停顿浮层',
+          granted: true
+        },
+        {
+          key: 'battery',
+          name: '忽略电池优化',
+          desc: '防止系统在锁屏或后台切换时回收守护服务',
+          granted: true
+        }
+      ],
+      apps: [
+        {
+          id: 'xiaoheihe',
+          name: '小黑盒',
+          usedMin: 18,
+          dailyLimitMin: 30,
+          startTime: '12:00',
+          endTime: '13:30',
+          sessionMin: 5,
+          interceptCount: 5,
+          enabled: true,
+          challengeType: 'breath', // 'breath' | 'typing' | 'confirm'
+          breathSec: 10,
+          promptText: '我确定要打开这个应用',
+          illusType: 'ripples'
+        },
+        {
+          id: 'douyin',
+          name: '抖音',
+          usedMin: 12,
+          dailyLimitMin: 20,
+          startTime: '20:00',
+          endTime: '21:30',
+          sessionMin: 5,
+          interceptCount: 4,
+          enabled: true,
+          challengeType: 'typing',
+          breathSec: 10,
+          promptText: '我清楚自己在做什么，只看五分钟',
+          illusType: 'waves'
+        },
+        {
+          id: 'weibo',
+          name: '微博',
+          usedMin: 5,
+          dailyLimitMin: 30,
+          startTime: '18:00',
+          endTime: '20:00',
+          sessionMin: 3,
+          interceptCount: 2,
+          enabled: false,
+          challengeType: 'confirm',
+          breathSec: 10,
+          promptText: '我确定要打开这个应用',
+          illusType: 'horizon'
+        }
+      ],
+      candidates: [
+        { id: 'xiaohongshu', name: '小红书', illusType: 'ripples' },
+        { id: 'bilibili', name: '哔哩哔哩', illusType: 'waves' },
+        { id: 'zhihu', name: '知乎', illusType: 'horizon' },
+        { id: 'wxvideo', name: '微信视频号', illusType: 'ripples' }
+      ],
+      editingAppId: null,
+      draftRule: null,
+      activeOverlayAppId: null,
+      breathTimer: null
+    };
+
+    /* =========================================================
+       极简线性插画 SVG（严格只使用 var(--ss-illus-stroke)）
+       ========================================================= */
+    function getIllustrationSvg(type) {
+      if (type === 'waves') {
+        return `
+          <svg viewBox="0 0 360 68" preserveAspectRatio="none">
+            <path d="M0 42 Q 90 16, 180 42 T 360 42" stroke-width="1.2"/>
+            <path d="M0 54 Q 90 30, 180 54 T 360 54" stroke-width="1" stroke-dasharray="3 4"/>
+            <circle cx="180" cy="24" r="7" stroke-width="1.2"/>
+          </svg>`;
+      }
+      if (type === 'horizon') {
+        return `
+          <svg viewBox="0 0 360 68" preserveAspectRatio="none">
+            <line x1="28" y1="48" x2="332" y2="48" stroke-width="1.1"/>
+            <path d="M128 48 A 52 52 0 0 1 232 48" stroke-width="1.2"/>
+            <line x1="180" y1="10" x2="180" y2="20" stroke-width="1.1"/>
+          </svg>`;
+      }
+      return `
+        <svg viewBox="0 0 360 68">
+          <circle cx="180" cy="34" r="10" stroke-width="1.3"/>
+          <circle cx="180" cy="34" r="22" stroke-width="1" stroke-dasharray="2 3"/>
+          <circle cx="180" cy="34" r="36" stroke-width="0.9"/>
+          <line x1="60" y1="34" x2="132" y2="34" stroke-width="0.9"/>
+          <line x1="228" y1="34" x2="300" y2="34" stroke-width="0.9"/>
+        </svg>`;
+    }
+
+    function getAppMonogramSvg(name) {
+      const char = name.slice(0, 1);
+      return `<span style="font-size: 15px; font-weight: 700;">${char}</span>`;
+    }
+
+    function challengeLabel(app) {
+      if (app.challengeType === 'breath') return `深呼吸 ${app.breathSec} 秒`;
+      if (app.challengeType === 'typing') return '输入指定文案';
+      return '仅弹窗确认';
+    }
+
+    /* =========================================================
+       主题切换（浅色 / 深色 / 跟随系统）
+       ========================================================= */
+    function applyTheme() {
+      let resolved = state.themeMode;
+      if (resolved === 'system') {
+        resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.getElementById('theme-quick-btn').textContent = resolved === 'dark' ? '切换浅色' : '切换深色';
+
+      ['system', 'light', 'dark'].forEach(mode => {
+        const el = document.getElementById('theme-opt-' + mode);
+        if (el) el.classList.toggle('selected', state.themeMode === mode);
+      });
+    }
+
+    function setThemeMode(mode) {
+      state.themeMode = mode;
+      applyTheme();
+    }
+
+    function cycleThemeQuick() {
+      const current = document.documentElement.getAttribute('data-theme');
+      setThemeMode(current === 'dark' ? 'light' : 'dark');
+    }
+
+    /* =========================================================
+       页面流转（引导页 / 第一层主页面 / 第二层规则配置页）
+       ========================================================= */
+    function switchRootScreen(target) {
+      closeOverlay();
+      closeAddAppModal();
+      ['onboarding', 'main', 'rule-detail'].forEach(id => {
+        document.getElementById('screen-' + id).classList.toggle('active', id === target);
+      });
+      document.getElementById('tb-onboarding').classList.toggle('active', target === 'onboarding');
+      document.getElementById('tb-main').classList.toggle('active', target !== 'onboarding');
+      renderAll();
+    }
+
+    function switchMainTab(tab) {
+      ['home', 'stats', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+      });
+      renderAll();
+    }
+
+    /* =========================================================
+       前置权限引导渲染与交互
+       ========================================================= */
+    function renderOnboarding() {
+      const box = document.getElementById('onboarding-perm-list');
+      box.innerHTML = state.permissions.map(p => `
+        <div class="zen-row" style="cursor: pointer;" onclick="togglePermission('${p.key}')">
+          <div style="padding-right: 8px;">
+            <div style="font-size: 15px; font-weight: 600;">${p.name}</div>
+            <div class="muted-desc">${p.desc}</div>
+          </div>
+          <span class="perm-check ${p.granted ? 'granted' : ''}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+      `).join('');
+
+      const allGranted = state.permissions.every(p => p.granted);
+      const btn = document.getElementById('btn-enter-main');
+      btn.disabled = !allGranted;
+      btn.textContent = allGranted ? '进入三思' : '请先完成上方授权';
+    }
+
+    function togglePermission(key) {
+      const item = state.permissions.find(p => p.key === key);
+      if (item) item.granted = !item.granted;
+      renderAll();
+    }
+
+    function finishOnboarding() {
+      if (state.permissions.every(p => p.granted)) {
+        switchRootScreen('main');
+        switchMainTab('home');
+      }
+    }
+
+    function recoverCoreService() {
+      const acc = state.permissions.find(p => p.key === 'accessibility');
+      if (acc) acc.granted = true;
+      renderAll();
+    }
+
+    /* =========================================================
+       第一层：主页卡片列表渲染
+       ========================================================= */
+    function renderHome() {
+      const acc = state.permissions.find(p => p.key === 'accessibility');
+      document.getElementById('service-warning').style.display = (acc && !acc.granted) ? 'flex' : 'none';
+
+      const activeCount = state.apps.filter(a => a.enabled).length;
+      document.getElementById('home-subtitle').textContent =
+        `守护 ${activeCount} 个应用`;
+
+      const listEl = document.getElementById('app-card-list');
+      listEl.innerHTML = state.apps.map(app => `
+        <div class="app-card" onclick="openRuleDetail('${app.id}')">
+          <div class="app-card-head">
+            <div class="app-identity">
+              <div class="app-icon-box">${getAppMonogramSvg(app.name)}</div>
+              <div>
+                <div class="app-name">${app.name}</div>
+                <div class="app-usage">${app.usedMin} / ${app.dailyLimitMin} 分钟</div>
+              </div>
+            </div>
+            <button class="pill-toggle ${app.enabled ? 'on' : ''}"
+                    onclick="event.stopPropagation(); toggleAppEnabled('${app.id}')">
+              ${app.enabled ? '已开启' : '已关闭'}
+            </button>
+          </div>
+          <div class="rule-grid">
+            <div class="rule-cell">
+              <div class="rule-cell-label">时段</div>
+              <div class="rule-cell-val">${app.startTime} - ${app.endTime}</div>
+            </div>
+            <div class="rule-cell">
+              <div class="rule-cell-label">拦截</div>
+              <div class="rule-cell-val">${challengeLabel(app)}</div>
+            </div>
+            <div class="rule-cell">
+              <div class="rule-cell-label">单次</div>
+              <div class="rule-cell-val">${app.sessionMin} 分钟</div>
+            </div>
+            <div class="rule-cell">
+              <div class="rule-cell-label">拦截次数</div>
+              <div class="rule-cell-val">${app.interceptCount} 次</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleAppEnabled(appId) {
+      const app = state.apps.find(a => a.id === appId);
+      if (app) app.enabled = !app.enabled;
+      renderHome();
+    }
+
+    /* =========================================================
+       第一层：统计与设置页渲染
+       ========================================================= */
+    function renderStats() {
+      const totalBlocks = state.apps.reduce((s, a) => s + a.interceptCount, 0);
+      const totalUsed = state.apps.reduce((s, a) => s + a.usedMin, 0);
+      document.getElementById('stat-total-blocks').textContent = `${totalBlocks} 次`;
+      document.getElementById('stat-total-used').textContent = `${totalUsed} 分钟`;
+
+      const days = [
+        { d: '一', pct: 45 },
+        { d: '二', pct: 62 },
+        { d: '三', pct: 38 },
+        { d: '四', pct: 78 },
+        { d: '五', pct: 55 },
+        { d: '六', pct: 85 },
+        { d: '日', pct: Math.min(100, totalBlocks * 7) }
+      ];
+      document.getElementById('stats-bar-chart').innerHTML = days.map(item => `
+        <div class="bar-col">
+          <div class="bar-track"><div class="bar-fill" style="height: ${item.pct}%;"></div></div>
+          <span style="font-size: 11px; color: var(--ss-muted);">${item.d}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('stats-app-breakdown').innerHTML = state.apps.map(app => {
+        const pct = Math.min(100, Math.round((app.usedMin / Math.max(1, app.dailyLimitMin)) * 100));
+        return `
+          <div class="zen-row" style="flex-direction: column; align-items: stretch; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; font-size: 13px;">
+              <span style="font-weight: 600;">${app.name}</span>
+              <span style="color: var(--ss-muted);">${app.usedMin} / ${app.dailyLimitMin} 分钟 · 拦截 ${app.interceptCount} 次</span>
+            </div>
+            <div style="height: 6px; border: 1px solid var(--ss-border); border-radius: 999px; overflow: hidden;">
+              <div style="width: ${pct}%; height: 100%; background-color: var(--ss-fg);"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSettings() {
+      const badge = document.getElementById('shizuku-badge');
+      const statusText = document.getElementById('shizuku-status-text');
+      const authBtn = document.getElementById('btn-shizuku-auth');
+
+      badge.classList.toggle('on', state.shizukuAuthorized);
+      badge.textContent = state.shizukuAuthorized ? '已就绪' : '未授权';
+      statusText.textContent = state.shizukuAuthorized
+        ? 'ADB Shell (UID 2000) 已连接'
+        : '未连接 · 可选进阶增强';
+      authBtn.textContent = state.shizukuAuthorized ? '断开 Shizuku 授权' : '一键授权 Shizuku';
+
+      document.getElementById('settings-perm-center').innerHTML = state.permissions.map(p => `
+        <div class="zen-row" style="cursor: pointer;" onclick="togglePermission('${p.key}')">
+          <div>
+            <div style="font-size: 14px; font-weight: 500;">${p.name}</div>
+            <div class="muted-desc">${p.desc}</div>
+          </div>
+          <span class="pill-toggle ${p.granted ? 'on' : ''}">${p.granted ? '已开启' : '去开启'}</span>
+        </div>
+      `).join('');
+
+      const bindToggle = (id, val) => {
+        const el = document.getElementById(id);
+        el.classList.toggle('on', val);
+        el.textContent = val ? '已开启' : '已关闭';
+      };
+      bindToggle('toggle-recents', state.hideRecents);
+      bindToggle('toggle-antiuninstall', state.antiUninstall);
+    }
+
+    function toggleShizukuAuth() {
+      state.shizukuAuthorized = !state.shizukuAuthorized;
+      renderSettings();
+    }
+
+    function toggleSettingFlag(flag) {
+      state[flag] = !state[flag];
+      renderAll();
+    }
+
+    /* =========================================================
+       第二层页面 A：单应用规则配置页
+       ========================================================= */
+    const DAILY_OPTIONS = [15, 20, 30, 45, 60, 90];
+    const SESSION_OPTIONS = [3, 5, 10, 15];
+    const BREATH_OPTIONS = [5, 10, 15, 20];
+
+    function openRuleDetail(appId) {
+      const app = state.apps.find(a => a.id === appId);
+      if (!app) return;
+      state.editingAppId = appId;
+      state.draftRule = { ...app };
+
+      document.getElementById('detail-app-title').textContent = app.name;
+      document.getElementById('detail-start-time').value = app.startTime;
+      document.getElementById('detail-end-time').value = app.endTime;
+      document.getElementById('detail-prompt-input').value = app.promptText;
+
+      switchRootScreen('rule-detail');
+      renderRuleDetailDraft();
+    }
+
+    function renderRuleDetailDraft() {
+      const d = state.draftRule;
+      if (!d) return;
+
+      document.getElementById('detail-daily-val').textContent = `${d.dailyLimitMin} 分钟`;
+      document.getElementById('detail-daily-chips').innerHTML = DAILY_OPTIONS.map(m => `
+        <button class="option-chip ${d.dailyLimitMin === m ? 'selected' : ''}"
+                onclick="setDraftField('dailyLimitMin', ${m})">${m} 分钟</button>
+      `).join('');
+
+      document.getElementById('detail-session-val').textContent = `${d.sessionMin} 分钟`;
+      document.getElementById('detail-session-chips').innerHTML = SESSION_OPTIONS.map(m => `
+        <button class="option-chip ${d.sessionMin === m ? 'selected' : ''}"
+                onclick="setDraftField('sessionMin', ${m})">${m} 分钟</button>
+      `).join('');
+
+      ['breath', 'typing', 'confirm'].forEach(type => {
+        document.getElementById('radio-' + type).classList.toggle('checked', d.challengeType === type);
+      });
+      document.getElementById('expand-breath').style.display = d.challengeType === 'breath' ? 'block' : 'none';
+      document.getElementById('expand-typing').style.display = d.challengeType === 'typing' ? 'block' : 'none';
+
+      document.getElementById('detail-breath-sec-chips').innerHTML = BREATH_OPTIONS.map(sec => `
+        <button class="option-chip ${d.breathSec === sec ? 'selected' : ''}"
+                onclick="setDraftField('breathSec', ${sec})">${sec} 秒</button>
+      `).join('');
+    }
+
+    function setDraftField(field, value) {
+      if (!state.draftRule) return;
+      state.draftRule[field] = value;
+      renderRuleDetailDraft();
+    }
+
+    function selectDetailChallenge(type) {
+      setDraftField('challengeType', type);
+    }
+
+    function saveRuleDetail() {
+      const idx = state.apps.findIndex(a => a.id === state.editingAppId);
+      if (idx !== -1 && state.draftRule) {
+        state.draftRule.startTime = document.getElementById('detail-start-time').value || '14:00';
+        state.draftRule.endTime = document.getElementById('detail-end-time').value || '16:00';
+        state.draftRule.promptText = document.getElementById('detail-prompt-input').value.trim() || '我确定要打开这个应用';
+        state.draftRule.enabled = true;
+        state.apps[idx] = { ...state.draftRule };
+      }
+      closeRuleDetail();
+    }
+
+    function closeRuleDetail() {
+      switchRootScreen('main');
+    }
+
+    function testCurrentEditingAppOverlay() {
+      if (!state.draftRule) return;
+      state.draftRule.promptText = document.getElementById('detail-prompt-input').value.trim() || '我确定要打开这个应用';
+      launchOverlayWithConfig(state.draftRule);
+    }
+
+    /* =========================================================
+       添加受控应用列表浮层
+       ========================================================= */
+    function openAddAppModal() {
+      const existingIds = new Set(state.apps.map(a => a.id));
+      const available = state.candidates.filter(c => !existingIds.has(c.id));
+      const container = document.getElementById('candidate-app-list');
+
+      if (available.length === 0) {
+        container.innerHTML = `
+          <div class="zen-row">
+            <span style="color: var(--ss-muted);">示例应用已全部加入受控列表</span>
+          </div>`;
+      } else {
+        container.innerHTML = available.map(c => `
+          <div class="zen-row" style="cursor: pointer;" onclick="addCandidateApp('${c.id}')">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div class="app-icon-box">${getAppMonogramSvg(c.name)}</div>
+              <span style="font-weight: 600;">${c.name}</span>
+            </div>
+            <span class="pill-toggle">+ 添加</span>
+          </div>
+        `).join('');
+      }
+      document.getElementById('modal-add-app').classList.add('active');
+    }
+
+    function closeAddAppModal() {
+      document.getElementById('modal-add-app').classList.remove('active');
+    }
+
+    function addCandidateApp(candId) {
+      const cand = state.candidates.find(c => c.id === candId);
+      if (!cand) return;
+      state.apps.unshift({
+        id: cand.id,
+        name: cand.name,
+        usedMin: 0,
+        dailyLimitMin: 30,
+        startTime: '14:00',
+        endTime: '16:00',
+        sessionMin: 5,
+        interceptCount: 0,
+        enabled: true,
+        challengeType: 'breath',
+        breathSec: 10,
+        promptText: '我确定要打开这个应用',
+        illusType: cand.illusType
+      });
+      closeAddAppModal();
+      renderAll();
+    }
+
+    /* =========================================================
+       独立全屏拦截浮层 (Overlay) 演示与挑战逻辑
+       ========================================================= */
+    function openOverlayDemo(mode) {
+      const base = state.apps[0] || {
+        id: 'demo',
+        name: '小黑盒',
+        usedMin: 18,
+        dailyLimitMin: 30,
+        sessionMin: 5,
+        interceptCount: 5,
+        breathSec: 10,
+        promptText: '我确定要打开这个应用'
+      };
+      launchOverlayWithConfig({
+        ...base,
+        challengeType: mode
+      });
+    }
+
+    function launchOverlayWithConfig(cfg) {
+      clearInterval(state.breathTimer);
+      state.activeOverlayAppId = cfg.id;
+
+      document.getElementById('ov-meta').textContent =
+        `${cfg.name} · ${cfg.usedMin} / ${cfg.dailyLimitMin} 分钟`;
+
+      const breathBox = document.getElementById('ov-breath-box');
+      const typingBox = document.getElementById('ov-typing-box');
+      const confirmBox = document.getElementById('ov-confirm-box');
+      const contLink = document.getElementById('ov-continue-link');
+
+      breathBox.style.display = cfg.challengeType === 'breath' ? 'flex' : 'none';
+      typingBox.style.display = cfg.challengeType === 'typing' ? 'block' : 'none';
+      confirmBox.style.display = cfg.challengeType === 'confirm' ? 'block' : 'none';
+
+      if (cfg.challengeType === 'breath') {
+        document.getElementById('ov-title').textContent = '深呼吸';
+        startBreathingCountdown(cfg.breathSec || 10, cfg.sessionMin);
+      } else if (cfg.challengeType === 'typing') {
+        document.getElementById('ov-title').textContent = '清醒确认';
+        const phrase = cfg.promptText || '我确定要打开这个应用';
+        document.getElementById('ov-target-phrase').textContent = phrase;
+        const input = document.getElementById('ov-typing-input');
+        input.value = '';
+        input.dataset.target = phrase;
+        input.dataset.session = cfg.sessionMin;
+        document.getElementById('ov-paste-tip').style.display = 'none';
+        contLink.disabled = true;
+        contLink.textContent = '输入完成后继续';
+      } else {
+        document.getElementById('ov-title').textContent = '三思而后行';
+        document.getElementById('ov-confirm-blocks').textContent = `${cfg.interceptCount} 次`;
+        document.getElementById('ov-confirm-session').textContent = `${cfg.sessionMin} 分钟`;
+        contLink.disabled = false;
+        contLink.textContent = `继续打开 (${cfg.sessionMin} 分钟)`;
+      }
+
+      document.getElementById('modal-overlay').classList.add('active');
+    }
+
+    function startBreathingCountdown(totalSec, sessionMin) {
+      let left = totalSec;
+      const circumference = 490;
+      const secEl = document.getElementById('ov-breath-sec');
+      const phaseEl = document.getElementById('ov-breath-phase');
+      const ringProgress = document.getElementById('ov-ring-progress');
+      const ringSvg = document.getElementById('ov-ring-svg');
+      const contLink = document.getElementById('ov-continue-link');
+
+      const updateTick = () => {
+        const elapsed = totalSec - left;
+        const cycle = elapsed % 10;
+        if (cycle < 4) {
+          phaseEl.textContent = '吸气';
+          ringSvg.classList.add('inhale');
+          ringSvg.classList.remove('exhale');
+        } else if (cycle < 6) {
+          phaseEl.textContent = '屏息';
+        } else {
+          phaseEl.textContent = '呼气';
+          ringSvg.classList.remove('inhale');
+          ringSvg.classList.add('exhale');
+        }
+
+        secEl.textContent = left;
+        const progressOffset = circumference - (elapsed / totalSec) * circumference;
+        ringProgress.style.strokeDashoffset = String(progressOffset);
+
+        if (left <= 0) {
+          clearInterval(state.breathTimer);
+          ringSvg.classList.remove('inhale', 'exhale');
+          phaseEl.textContent = '完成';
+          contLink.disabled = false;
+          contLink.textContent = `继续打开 (${sessionMin} 分钟)`;
+        } else {
+          contLink.disabled = true;
+          contLink.textContent = `继续打开 (${left}s)`;
+        }
+      };
+
+      updateTick();
+      state.breathTimer = setInterval(() => {
+        left -= 1;
+        updateTick();
+      }, 1000);
+    }
+
+    function handleOverlayPaste(e) {
+      e.preventDefault();
+      document.getElementById('ov-paste-tip').style.display = 'block';
+    }
+
+    function checkOverlayTyping() {
+      const input = document.getElementById('ov-typing-input');
+      const target = input.dataset.target || '';
+      const sessionMin = input.dataset.session || '5';
+      const matched = input.value.trim() === target;
+      const contLink = document.getElementById('ov-continue-link');
+      contLink.disabled = !matched;
+      contLink.textContent = matched
+        ? `继续打开 (${sessionMin} 分钟)`
+        : '输入完成后继续';
+    }
+
+    function giveUpAndReturnHome() {
+      const app = state.apps.find(a => a.id === state.activeOverlayAppId);
+      if (app) app.interceptCount += 1;
+      closeOverlay();
+      renderAll();
+    }
+
+    function proceedToGuardedApp() {
+      closeOverlay();
+    }
+
+    function closeOverlay() {
+      clearInterval(state.breathTimer);
+      document.getElementById('modal-overlay').classList.remove('active');
+    }
+
+    function renderAll() {
+      renderOnboarding();
+      renderHome();
+      renderStats();
+      renderSettings();
+      applyTheme();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
